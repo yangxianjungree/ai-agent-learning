@@ -1,0 +1,61 @@
+# Course 03：RAG 演进史
+
+沿着"上一代方法解决了什么问题"的主线，从 Naive RAG 一路走到 LLM Wiki。
+每个阶段配迷你实现，并在**同一套语料和评测集**上做对比。
+
+## 演进线
+
+| 阶段 | 代表方法 | 解决的问题 | 对应课程 |
+| ---- | -------- | -------- | -------- |
+| Naive RAG（2020） | BM25 / DPR / RAG / RETRO / FiD | 知识截止、幻觉 | Course 02 |
+| Advanced RAG（2023–24） | Multi-Query、HyDE、混合检索、重排、Self-RAG、CRAG | 查询表达差、一次检索不够、检索质量不可控 | Lesson 01 起 |
+| GraphRAG（2024–25） | 知识图谱、社区摘要、LightRAG、HippoRAG | 多跳、全局性、关系型问题 | Lesson 02 |
+| Ontology / AutoRAG / Agentic（2024–26） | 本体约束、Adaptive-RAG、AutoRAG、Agentic RAG | 歧义与结构约束、人工调参、自主检索 | Lesson 03–05 |
+| LLM Wiki / 知识编译（2025–26） | LLM 生成维护的结构化 wiki、DeepWiki | 读时检索的碎片化与延迟 | Lesson 06 |
+
+贯穿始终：检索与答案评测（BEIR / KILT / RAGAS / FRAMES 的思路）。
+
+## 语料与评测
+
+为遵守仓库的目录隔离规则，本课程**复制**了 Course 02 的：
+
+- `data/`：16 篇中文 AI 主题文档
+- `eval_queries.json`：16 条查询，标注预期来源 + 章节 gold 文本
+
+共用同一套语料和评测集，方便横向比较每一代方法。
+
+## 环境
+
+```bash
+brew services start ollama
+uv sync
+```
+
+模型沿用：
+
+- 生成：`qwen3:8b`
+- Embedding：`qwen3-embedding:0.6b`（1024 维）
+
+`rag_common.py`（分块 / BM25 / 评测）和 `dense_retrieval.py`（embedding / 向量索引）从 Course 02 复制而来。
+
+## 课程进度
+
+| # | 文件 | 主题 | 状态 |
+| - | ---- | ---- | ---- |
+| 01 | `01_advanced_rag.py` | Advanced RAG：Multi-Query / HyDE 查询变换 | ✅ 可运行 |
+| 02 | `02_graph_rag.py` | GraphRAG 迷你实现：实体关系图 + 社区摘要 + 邻域检索 | ✅ 可运行 |
+| 03 | `03_ontology_rag.py` | Ontology RAG：本体约束抽取 + 类型化关系查询 | ✅ 可运行 |
+| 04 | `04_autorag.py` | AutoRAG：自动搜索分块 / 检索器 / RRF 配置（含 dev/test） | ✅ 可运行 |
+| 05 | `05_agentic_rag.py` | Agentic RAG：混合检索 + 本体关系工具，自主多轮调用 | ✅ 可运行 |
+| 06 | `06_llm_wiki.py` | LLM Wiki：把语料编译成结构化知识页并基于 wiki 回答 | ✅ 可运行 |
+| 07 | `07_timeline.md` | 演进时间线复盘与选型决策表 | ✅ 已完成 |
+
+## 每课要搞懂的问题
+
+1. **Advanced RAG**：查询改写真的能提升检索吗？Multi-Query 和 HyDE 各自适合什么查询？
+2. **GraphRAG**：什么情况下图检索优于向量检索？构建图谱的代价是什么？
+3. **Ontology**：本体约束能拒绝哪些抽取错误？schema 过窄会漏掉什么？
+4. **AutoRAG**：为什么必须留独立测试集？dev 第一为什么可能过拟合？
+5. **Agentic RAG**：模型自主选择检索工具，和固定流程相比多了什么、贵在哪里？
+6. **LLM Wiki**：写时编译和读时检索，各自的成本与适用场景是什么？
+7. **时间线**：面对新方法，如何判断它解决了哪一代的瓶颈？

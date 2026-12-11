@@ -1,0 +1,2 @@
+FROM /Users/stephen/Downloads/Qwen3-8B-Q4_K_M.gguf
+PARAMETER num_ctx 16384

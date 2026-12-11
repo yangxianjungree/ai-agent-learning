@@ -1,0 +1,9 @@
+[project]
+name = "course-01-agent-from-scratch"
+version = "0.1.0"
+description = "从零手写 AI Agent：课程 01"
+requires-python = ">=3.14"
+dependencies = [
+    "openai>=1.60",
+    "python-dotenv>=1.0",
+]

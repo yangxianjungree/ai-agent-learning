@@ -1,0 +1,10 @@
+[project]
+name = "course-05-evaluation"
+version = "0.1.0"
+description = "评测与对比：检索、答案、评审可靠性、多 Agent"
+requires-python = ">=3.14"
+dependencies = [
+    "openai>=1.60",
+    "python-dotenv>=1.0",
+    "numpy>=2.0",
+]
