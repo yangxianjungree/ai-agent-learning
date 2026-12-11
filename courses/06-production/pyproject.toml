@@ -1,0 +1,11 @@
+[project]
+name = "course-06-production"
+version = "0.1.0"
+description = "生产化与可观测性：追踪、成本、回归门禁、故障注入、HTTP 服务"
+requires-python = ">=3.14"
+dependencies = [
+    "openai>=1.60",
+    "python-dotenv>=1.0",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+]
