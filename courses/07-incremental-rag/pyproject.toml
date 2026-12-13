@@ -1,0 +1,10 @@
+[project]
+name = "course-07-incremental-rag"
+version = "0.1.0"
+description = "增量索引与知识更新：变更检测、版本化索引、CRUD 测试、蓝绿切换"
+requires-python = ">=3.14"
+dependencies = [
+    "openai>=1.60",
+    "python-dotenv>=1.0",
+    "numpy>=2.0",
+]

@@ -14,6 +14,7 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 | 04 | [courses/04-mcp-multi-agent](courses/04-mcp-multi-agent/) | MCP 与多 Agent：手写 MCP 子集 → tools/resources/prompts → 规划者-执行者 → 主管-评审 | 4/4 课可运行 | 复用 qwen3:8b |
 | 05 | [courses/05-evaluation](courses/05-evaluation/) | 评测与对比：检索指标 → 答案评测 → 评审可靠性 → 单/多 Agent 对比 | 4/4 课可运行 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 06 | [courses/06-production](courses/06-production/) | 生产化与可观测性：追踪 → 成本/延迟 → 回归门禁 → 故障注入 → HTTP 服务 | 5/5 课可运行 | 复用 qwen3:8b + FastAPI |
+| 07 | [courses/07-incremental-rag](courses/07-incremental-rag/) | 增量索引与知识更新：变更检测 → 增量构建 → CRUD 测试 → 蓝绿切换 → 代码符号 | 5/5 课可运行 | 复用 qwen3-embedding:0.6b |
 
 ## Demo（demos/）
 
@@ -33,3 +34,4 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 - **Course 04：MCP 与多 Agent** —— 已完成：手写 MCP 子集（tools/resources/prompts）、planner-executor、supervisor-reviewer，以及多 Agent 成本笔记。
 - **Course 05：评测与对比** —— 已完成：检索指标、答案评测、LLM 评审可靠性、单 Agent vs 多 Agent 对比、评测设计指南。
 - **Course 06：生产化与可观测性** —— 已完成：trace/span、成本延迟面板、回归门禁、故障注入、FastAPI 服务与生产检查清单。
+- **Course 07：增量索引与知识更新** —— 已完成：content_hash 变更检测、增量建索引、CRUD/回归测试、蓝绿切换与缓存失效、代码符号级更新。
