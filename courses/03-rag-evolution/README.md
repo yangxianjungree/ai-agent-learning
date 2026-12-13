@@ -45,6 +45,7 @@ uv sync
 | 01 | `01_advanced_rag.py` | Advanced RAG：Multi-Query / HyDE 查询变换 | ✅ 可运行 |
 | 02 | `02_graph_rag.py` | GraphRAG 迷你实现：实体关系图 + 社区摘要 + 邻域检索 | ✅ 可运行 |
 | 03 | `03_ontology_rag.py` | Ontology RAG：本体约束抽取 + 类型化关系查询 | ✅ 可运行 |
+| 03b | `03b_ontology_strict.py` | 严格本体：domain/range、is_a 推理、逆关系、一致性检查 | ✅ 可运行 |
 | 04 | `04_autorag.py` | AutoRAG：自动搜索分块 / 检索器 / RRF 配置（含 dev/test） | ✅ 可运行 |
 | 05 | `05_agentic_rag.py` | Agentic RAG：混合检索 + 本体关系工具，自主多轮调用 | ✅ 可运行 |
 | 06 | `06_llm_wiki.py` | LLM Wiki：把语料编译成结构化知识页并基于 wiki 回答 | ✅ 可运行 |
@@ -55,7 +56,8 @@ uv sync
 1. **Advanced RAG**：查询改写真的能提升检索吗？Multi-Query 和 HyDE 各自适合什么查询？
 2. **GraphRAG**：什么情况下图检索优于向量检索？构建图谱的代价是什么？
 3. **Ontology**：本体约束能拒绝哪些抽取错误？schema 过窄会漏掉什么？
-4. **AutoRAG**：为什么必须留独立测试集？dev 第一为什么可能过拟合？
+4. **严格本体**：domain/range 拒绝了哪些三元组？`is_a` 推理救回了什么？为什么约束越强召回越低？
+5. **AutoRAG**：为什么必须留独立测试集？dev 第一为什么可能过拟合？
 5. **Agentic RAG**：模型自主选择检索工具，和固定流程相比多了什么、贵在哪里？
 6. **LLM Wiki**：写时编译和读时检索，各自的成本与适用场景是什么？
 7. **时间线**：面对新方法，如何判断它解决了哪一代的瓶颈？
