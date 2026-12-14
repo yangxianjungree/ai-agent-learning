@@ -112,7 +112,7 @@ flowchart TB
 | 分块与元数据 | 怎么切？ | 语义分块、Late Chunking、Contextual Retrieval、Parent-child、RAPTOR | 标题分块、Parent-child、Contextual、RAPTOR（09） | P1：语义分块、Late Chunking、增量摘要 |
 | 索引与检索模型 | 怎么找？ | BM25、Dense、Hybrid、SPLADE、ColBERT、ColPali、HNSW/IVF/PQ | BM25/Dense/Hybrid + RRF、IVF/PQ、SPLADE-lite（09） | **P0**：真正的 SPLADE/ColBERT、HNSW；P1：ColPali 实作 |
 | 查询理解 | 问得清楚吗？ | Multi-Query、HyDE、查询分解、step-back、Adaptive-RAG、RAG-Fusion | Multi-Query / HyDE、路由/分解/对话改写（10） | P0：Adaptive-RAG、step-back、RAG-Fusion |
-| 排序与上下文 | 怎么排、怎么放？ | cross-encoder、LLM rerank、MMR、metadata filter、self-query、压缩 | LLM rerank、MMR、self-query（09） | **P0**：cross-encoder、上下文压缩 |
+| 排序与上下文 | 怎么排、怎么放？ | cross-encoder、LLM rerank、MMR、metadata filter、self-query、压缩 | LLM rerank、MMR、self-query（09）、cross-encoder/LambdaMART（demo）、上下文压缩（10） | P1：领域微调 reranker |
 | 生成与归因 | 怎么答？ | grounded generation、citation、abstention、CoVe、RAFT | 引用、LLM judge、拒答（10） | P1：归因、CoVe、RAFT |
 | 图 / 本体 / 层级 | 关系型知识 | GraphRAG、LightRAG、HippoRAG、RAPTOR、Ontology、Neo4j | GraphRAG mini、Ontology/严格本体、RAPTOR（09） | P1：LightRAG/HippoRAG、图数据库、增量图 |
 | Agentic / 工具 | 自主检索与工具 | ReAct、Agentic RAG、Self-RAG、CRAG、FLARE、IRCoT、MCP | Agent loop、Agentic RAG、MCP、planner/supervisor、Self-RAG/CRAG（10） | P0：Adaptive-RAG、FLARE/IRCoT、工具检索、并行编排 |
@@ -129,13 +129,13 @@ flowchart TB
 
 | 优先级 | 方向 | 为什么 | 状态 |
 | ------ | ---- | ------ | ---- |
-| P0 | 文档解析 + 表格/多模态 | 真实 RAG 的第一道坎，Markdown 语料掩盖了它 | ✅ 09 完成 PDF/表格；待补扫描件/图片 |
+| P0 | 文档解析 + 表格/多模态 | 真实 RAG 的第一道坎，Markdown 语料掩盖了它 | 🟡 09 完成 PDF/表格；待补扫描件/图片 |
 | P0 | Contextual Retrieval、RAPTOR、parent-child | 对召回的提升往往比换 embedding 更直接 | ✅ 09 完成 |
-| P0 | cross-encoder rerank、MMR、self-query | 排序与过滤是精度的关键 | 🟡 MMR/self-query 完成；cross-encoder 待补 |
+| P0 | cross-encoder rerank、MMR、self-query | 排序与过滤是精度的关键 | ✅ 09 MMR/self-query；demo 完成 cross-encoder/LambdaMART rerank |
 | P0 | 查询分解、Adaptive-RAG 路由 | 多跳与混合难度查询的基础 | 🟡 路由/分解完成（10）；Adaptive-RAG 待补 |
 | P0 | Self-RAG、CRAG、Adaptive-RAG | 让检索知进退，减少无效检索 | 🟡 Self-RAG/CRAG 完成（10）；Adaptive-RAG 待补 |
 | P0 | RAG 安全：间接注入、投毒、ACL | 上线前必须处理 | 🟡 间接注入/ACL 完成（10）、服务级 ACL/限流（12）；投毒/PII/删除待补 |
-| P0 | 标准评测：BEIR/MTEB/RAGAS + 在线 A/B | 从“自建指标”走向可横向比较 | ✅ 05 完成迷你 BEIR/RAGAS/A-B + 113 条合成与 bootstrap；demo 完成真实 SciFact BM25/Dense/Hybrid + BM25F/RM3 + Learned rerank + LambdaMART + 候选深度 + MiniLM 特征（depth-20/100）+ Neural CE，LLM rerank 负结果 |
+| P0 | 标准评测：BEIR/MTEB/RAGAS + 在线 A/B | 从“自建指标”走向可横向比较 | 🟡 05 + demo 完成 BEIR SciFact/RAGAS/A-B/合成；MTEB/人工校准待补 |
 | P1 | SPLADE、ColBERT、ColPali | 检索模型与多模态检索的进阶路线 | 🟡 SPLADE-lite/句级 MaxSim/ColPali 笔记；真模型待补 |
 | P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 | 🟡 对话记忆/抽取压缩完成（10）；长期记忆/LLMLingua 待补 |
 | P1 | 向量库、索引算法、GPU 服务 | 从本地 demo 走向生产 | 🟡 IVF/PQ 完成；HNSW/FAISS/GPU 待补 |
@@ -172,4 +172,4 @@ flowchart TB
 - **Course 12：生产化 Capstone** —— 已完成 2 课 + 清单：多源 FastAPI 服务、ACL/缓存/限流、trace/stats、11 条回归门禁；结果见课程 README。
 - **Demo：framework-compare** —— 已完成：同一 BM25 下自写契约 vs LangChain vs LlamaIndex 的依赖、延迟与代码量对比。
 - **Demo：beir-bm25** —— 已完成：BEIR SciFact 真实数据，5,183 docs / 300 test queries；BM25/Dense/Hybrid nDCG@10 0.6602 / 0.7062 / 0.7200，BM25F+RM3 0.6728，Learned rerank 0.7315，LambdaMART 0.7485 / 候选深度 100 时 0.7566 / +MiniLM depth-20 0.7528、depth-100 0.7562；Neural CE BGE 0.7212 / MiniLM 0.7047；qwen3 listwise rerank 未提升（40 条子集）。
-- **核心课程 01–12 已完成**。后续按 P1/P2 选做：BEIR Dense/Hybrid、MTEB、更多框架（Haystack/DSPy）、分布式部署。
+- **核心课程 01–12 已完成**。后续按 P1/P2 选做：MTEB、人类校准、更多框架（Haystack/DSPy）、分布式部署、长期记忆、真实视觉 RAG。
