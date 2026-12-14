@@ -3,6 +3,7 @@
 FastAPI 层只负责 HTTP；本模块保持可被测试直接调用。
 """
 
+import os
 import time
 import uuid
 from collections import defaultdict, deque
@@ -103,8 +104,13 @@ class TraceStore:
                 return record
         return None
 
-    def stats(self) -> dict:
-        if not self.records:
+    def stats(self, tenant: str | None = None) -> dict:
+        records = [
+            record
+            for record in self.records
+            if tenant is None or record.get("tenant") == tenant
+        ]
+        if not records:
             return {
                 "requests": 0,
                 "cache_hit_rate": 0.0,
@@ -113,21 +119,48 @@ class TraceStore:
                 "errors": 0,
             }
         routes: dict[str, int] = {}
-        for record in self.records:
+        for record in records:
             routes[record["route"]] = routes.get(record["route"], 0) + 1
         return {
-            "requests": len(self.records),
+            "requests": len(records),
             "cache_hit_rate": sum(
-                record["cached"] for record in self.records
+                record["cached"] for record in records
             )
-            / len(self.records),
+            / len(records),
             "average_latency_ms": sum(
-                record["latency_ms"] for record in self.records
+                record["latency_ms"] for record in records
             )
-            / len(self.records),
+            / len(records),
             "routes": routes,
-            "errors": sum(bool(record.get("error")) for record in self.records),
+            "errors": sum(bool(record.get("error")) for record in records),
         }
+
+
+DEFAULT_AUTH_TOKENS = (
+    "demo-public-token:public,"
+    "demo-tenant-a-token:tenant-a,"
+    "demo-tenant-b-token:tenant-b"
+)
+
+
+class TokenAuth:
+    """最小 Bearer token -> tenant 映射；生产应替换为 JWT/OIDC。"""
+
+    def __init__(self, mapping: dict[str, str] | None = None):
+        if mapping is None:
+            raw = os.getenv("AUTH_TOKENS", DEFAULT_AUTH_TOKENS)
+            mapping = {}
+            for item in raw.split(","):
+                item = item.strip()
+                if ":" not in item:
+                    continue
+                token, tenant = item.split(":", 1)
+                if token.strip() and tenant.strip():
+                    mapping[token.strip()] = tenant.strip()
+        self.token_to_tenant = mapping
+
+    def resolve(self, token: str) -> str | None:
+        return self.token_to_tenant.get(token)
 
 
 def tenant_of(source: str) -> str:
@@ -375,6 +408,7 @@ class MultiSourceAssistant:
         self.traces = TraceStore()
         self.limiter = RateLimiter(self.config.rate_limit_per_minute)
         self.cache: dict[tuple[str, str], Answer] = {}
+        self.auth = TokenAuth()
 
     def route(self, query: str) -> str:
         if any(

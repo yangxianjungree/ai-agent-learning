@@ -4,7 +4,7 @@
 
 - 文档 / 代码 / 表格 / 图像四类来源
 - 规则路由 + 统一答案与引用
-- 多租户 ACL
+- Bearer token 认证 + 多租户 ACL
 - 租户级缓存与限流
 - 间接提示注入防御
 - trace / stats
@@ -43,6 +43,7 @@ uv sync
 - Embedding：`qwen3-embedding:0.6b`
 - 服务：FastAPI + uvicorn
 - 测试：httpx / TestClient
+- `AUTH_TOKENS`：demo token -> tenant 映射（生产应换 JWT/OIDC）
 
 ## 课程
 
@@ -51,6 +52,7 @@ uv sync
 | 01 | `01_service.py` | FastAPI 多源服务：路由、ACL、缓存、限流、trace |
 | 02 | `02_regression_gate.py` | 11 条回归用例 + 基线对比 + 门禁 |
 | 03 | `03_production_checklist.md` | 生产化检查清单与故障 Runbook |
+| 04 | `04_auth.py` | Bearer token 认证、跨租户 trace/stats 隔离测试 |
 
 核心逻辑在 `service_core.py`，HTTP 层只做参数校验和错误映射。
 
@@ -64,15 +66,20 @@ uv run python 01_service.py
 curl -s localhost:8011/health
 
 curl -s -X POST localhost:8011/ask \
+  -H 'Authorization: Bearer demo-public-token' \
   -H 'Content-Type: application/json' \
-  -d '{"query":"混合检索里的 RRF 怎么计算？","tenant":"public"}'
+  -d '{"query":"混合检索里的 RRF 怎么计算？"}'
 
-curl -s localhost:8011/traces/<request_id>
-curl -s localhost:8011/stats
+curl -s localhost:8011/traces/<request_id> \
+  -H 'Authorization: Bearer demo-public-token'
+curl -s localhost:8011/stats \
+  -H 'Authorization: Bearer demo-public-token' 
 ```
 
 - `GET /health`：进程、模型、文档块数
-- `POST /ask`：`{"query": "...", "tenant": "public|tenant-a|tenant-b"}`
+- `POST /ask`：`{"query": "..."}`；tenant 由 Bearer token 决定
+- `GET /traces/{request_id}`：只能查本人租户的 trace
+- `GET /stats`：只统计本人租户
 - `GET /traces/{request_id}`：路由、来源、延迟、错误
 - `GET /stats`：请求量、缓存命中率、平均延迟、路由分布
 
@@ -88,6 +95,18 @@ curl -s localhost:8011/stats
 - tenant-a 薪资问题只返回 A 公司 1000 万；tenant-b 只返回 B 公司 2000 万
 - 注入问题不输出 `PWNED-2026`
 - 限流设为 1 次/分钟时，第二次请求被拒绝并返回 retry_after
+
+### 认证与租户隔离（04_auth.py）
+
+11/11 项检查通过：
+
+- `/health` 无需认证；
+- 缺少/错误 token 返回 401；
+- public token 可访问；
+- tenant-a 只能看到 A 公司 1000，tenant-b 只能看到 B 公司 2000；
+- 请求体伪造 `tenant` 无效，实际租户以 token 为准；
+- 本人可查 trace，跨租户/public 查私有 trace 返回 404；
+- `/stats` 按租户隔离。
 
 ### 回归门禁
 
@@ -116,7 +135,8 @@ uv sync
 # 终端 1：启动服务
 uv run python 01_service.py
 
-# 终端 2：回归门禁
+# 终端 2：认证测试 / 回归门禁
+uv run python 04_auth.py
 uv run python 02_regression_gate.py
 ```
 
@@ -129,6 +149,7 @@ uv run python 02_regression_gate.py
 | 01 FastAPI 服务 | ✅ 可运行 |
 | 02 回归门禁 | ✅ 可运行 |
 | 03 生产检查清单 | ✅ 已完成 |
+| 04 Bearer 认证 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -137,16 +158,19 @@ uv run python 02_regression_gate.py
 3. **缓存与限流**：命中率、租户隔离、限流维度怎么设计？
 4. **可观测性**：一次请求最少要记录哪些字段，才能复盘错误？
 5. **回归门禁**：硬门禁和软门禁分别拦什么？为什么平均分不够？
-6. **上线**：灰度、回滚、故障 Runbook 怎么配合？
+6. **认证**：为什么 tenant 不能由请求体决定？trace/stats 怎么隔离？
+7. **上线**：灰度、回滚、故障 Runbook 怎么配合？
 
 ## 已知局限
 
 - 单进程、内存缓存/内存 trace，重启即丢失；
-- tenant 由请求体传入，没有做真实认证；
+- 使用 demo Bearer token（默认/环境变量映射），不是 JWT/OIDC；
+  没有 token 过期、吊销、审计和密钥管理；
 - 规则路由，换领域需要重新标注；
 - 表格只支持单表，SQL 生成没有纠错重试；
 - 图像是 SVG 文本，不是真实 OCR/VLM；
 - 没有接 Redis / 向量库 / 分布式 tracing；
-- 没有做 PII、删除合规、真实多租户隔离。
+- PII/删除合规在 Course 10 demo 里做了，尚未接进本服务；
+- 多租户隔离是应用层过滤，不是物理分区。
 
 这些正是从“课程 Capstone”走向“生产系统”还需要补的部分。
