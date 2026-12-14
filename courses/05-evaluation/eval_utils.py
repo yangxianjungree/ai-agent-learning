@@ -41,8 +41,8 @@ def chat(
     return response.choices[0].message.content or ""
 
 
-def parse_json(text: str) -> dict | None:
-    match = re.search(r"\{.*\}", text, re.S)
+def parse_json(text: str) -> dict | list | None:
+    match = re.search(r"\{.*\}|\[.*\]", text, re.S)
     if not match:
         return None
     try:

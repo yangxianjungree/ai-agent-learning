@@ -40,6 +40,7 @@ uv sync
 | 06 | `06_standard_retrieval_eval.py` | BEIR 风格 qrels/run、nDCG@10、MAP、文档级聚合 |
 | 07 | `07_ragas_style_eval.py` | RAGAS 风格：context P/R、faithfulness、relevance |
 | 08 | `08_online_ab.py` | 在线 A/B：CI、p 值、护栏、SRM、样本量、偷看 |
+| 09 | `09_large_scale_eval.py` | 合成大规模评测：113 条查询、bootstrap CI、配对显著性 |
 
 ## 已验证的结果
 
@@ -128,6 +129,38 @@ uv sync
 结论：Hybrid 在统计上显著更好，但模拟成本护栏失败，
 不能直接上线；需要先优化 embedding 调用/缓存，或重新评估成本阈值。
 
+### Lesson 09：大规模合成评测
+
+用 qwen3 从 57 个分块生成 **113 条**合成问题，bootstrap 1000 次：
+
+| 方法 | hit@1 | hit@4 | MRR | hit@4 95% CI | MRR 95% CI |
+| ---- | ----- | ----- | --- | ------------ | ---------- |
+| BM25 | 81.4% | 97.3% | 0.885 | [93.8%, 100%] | [0.841, 0.930] |
+| Dense | 91.2% | 100% | 0.950 | [100%, 100%] | [0.917, 0.978] |
+| Hybrid | **92.9%** | 98.2% | **0.956** | [95.6%, 100%] | [0.922, 0.983] |
+
+配对 bootstrap（相对 BM25）：
+
+- Dense MRR +0.065，p=0.004；
+- Hybrid MRR +0.072，p<0.001；
+- hit@4 已接近天花板，差异不显著。
+
+原始 16 条 gold vs 合成 113 条：
+
+| 数据集 | BM25 hit@4 | Dense hit@4 | Hybrid hit@4 |
+| ------ | ---------- | ----------- | ------------ |
+| 原始 gold | 87.5% | 93.8% | 93.8% |
+| 合成 | 97.3% | 100% | 98.2% |
+
+合成问题对 gold 块的词面包含率：mean 34.0%，p95 61.5%；
+说明部分问题仍靠词面匹配，指标偏乐观。
+
+dev/test 切分（29 条 test）：BM25 hit@4 96.6%/MRR 0.834，
+Dense 100%/0.966，Hybrid 96.6%/0.937。
+
+结论：合成集能显著收窄置信区间、做显著性检验，
+但不能替代人工 qrels；绝对分数不能和原始 gold 直接比较。
+
 ## 运行
 
 ```bash
@@ -139,6 +172,7 @@ uv run python 04_multiagent_compare.py
 uv run python 06_standard_retrieval_eval.py
 uv run python 07_ragas_style_eval.py
 uv run python 08_online_ab.py
+uv run python 09_large_scale_eval.py
 ```
 
 Lesson 06 会把迷你 BEIR 与 run 文件写到 `workspace/lesson06/`（已 gitignore）。
@@ -155,6 +189,7 @@ Lesson 06 会把迷你 BEIR 与 run 文件写到 `workspace/lesson06/`（已 git
 | 06 标准检索评测 | ✅ 可运行 |
 | 07 RAGAS 风格评测 | ✅ 可运行 |
 | 08 在线 A/B | ✅ 可运行 |
+| 09 大规模合成评测 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -166,4 +201,5 @@ Lesson 06 会把迷你 BEIR 与 run 文件写到 `workspace/lesson06/`（已 git
 6. **RAGAS**：context precision 和 context recall 分别衡量什么？
    faithfulness 与 answer relevance 有什么区别？
 7. **在线 A/B**：统计显著为什么不一定能上线？护栏、SRM、偷看分别是什么坑？
-8. **评测设计**：如何避免在评测集上过拟合？回归门禁应该拦什么？
+8. **合成评测**：113 条合成查询能解决小样本问题吗？词面泄漏怎么诊断？
+9. **评测设计**：如何避免在评测集上过拟合？回归门禁应该拦什么？
