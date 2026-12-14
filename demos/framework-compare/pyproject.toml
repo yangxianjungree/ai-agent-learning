@@ -1,0 +1,12 @@
+[project]
+name = "demo-framework-compare"
+version = "0.1.0"
+description = "同一套 BM25 检索：自写契约 vs LangChain vs LlamaIndex"
+requires-python = ">=3.14"
+dependencies = [
+    "openai>=1.60",
+    "python-dotenv>=1.0",
+    "numpy>=2.0",
+    "langchain-core>=0.3",
+    "llama-index-core>=0.12",
+]

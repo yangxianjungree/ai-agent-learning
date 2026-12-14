@@ -123,7 +123,7 @@ flowchart TB
 | 自进化 / RSI | 系统能改自己吗？ | RSI-Env、Self-Evolving Harness、MetaRSI、CoRSI | 版本化产物、harness 变异、本体演化、RSI loop | P2：LLM 自动提案、自动改 harness、评测器演化 |
 | 安全 / 权限 | 可信吗？ | 间接提示注入、RAG poisoning、ACL、多租户、PII、删除合规 | 生产检查清单、注入 demo、ACL 过滤（10）、服务级 ACL/限流（12） | P0：投毒、PII、删除合规、真实认证 |
 | 多模态 / 领域 | 非文本场景 | PDF/图表/图片/视频/音频、代码 RAG、SQL/表格 RAG | 代码符号级更新、PDF/表格（09）、ColPali 笔记、代码/表格/caption-OCR/Capstone（11） | P1：真实 OCR/VLM、SQL 多表、代码调用图、RAFT |
-| 框架 / 生态 | 用什么工具？ | LangChain、LlamaIndex、Haystack、DSPy、RAGFlow、Dify | 刻意手写、最小契约、框架对比笔记（11） | P1：框架实测（LangChain/LlamaIndex/Haystack） |
+| 框架 / 生态 | 用什么工具？ | LangChain、LlamaIndex、Haystack、DSPy、RAGFlow、Dify | 刻意手写、最小契约、框架笔记（11）、LangChain/LlamaIndex 实测（demo） | P1：Haystack/DSPy 等更多框架 |
 
 ### 候选扩展优先级
 
@@ -151,7 +151,7 @@ flowchart TB
 
 | 目录 | 说明 | 端口 | 状态 | 备注 |
 | ---- | ---- | ---- | ---- | ---- |
-| —    | —    | —    | —    | — |
+| [demos/framework-compare](demos/framework-compare/) | 自写契约 vs LangChain vs LlamaIndex | — | 可运行 | 同一 BM25，比较依赖、延迟与代码量 |
 
 ## Playground
 
@@ -169,4 +169,5 @@ flowchart TB
 - **Course 10：自适应 RAG、可靠性与安全** —— 已完成 6 课 + 清单：查询路由、查询分解、Self-RAG/CRAG、对话记忆、上下文压缩、间接注入与 ACL；结果见课程 README。
 - **Course 11：领域 RAG 与 Capstone** —— 已完成 5 课 + 框架笔记：代码 AST 符号检索、表格 text-to-SQL、多模态 caption/OCR、管道契约、多源 Capstone；结果见课程 README。
 - **Course 12：生产化 Capstone** —— 已完成 2 课 + 清单：多源 FastAPI 服务、ACL/缓存/限流、trace/stats、11 条回归门禁；结果见课程 README。
-- **核心课程 01–12 已完成**。后续按 P1/P2 选做：公开基准实测、真实框架对比、分布式部署与更多领域数据。
+- **Demo：framework-compare** —— 已完成：同一 BM25 下自写契约 vs LangChain vs LlamaIndex 的依赖、延迟与代码量对比。
+- **核心课程 01–12 已完成**。后续按 P1/P2 选做：公开基准实测、更多框架（Haystack/DSPy）、分布式部署与更多领域数据。
