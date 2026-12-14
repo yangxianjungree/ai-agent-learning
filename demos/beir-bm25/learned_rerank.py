@@ -129,6 +129,7 @@ def build_dataset(
     query_vectors: dict[str, np.ndarray],
     title_tokens: list[list[str]],
     text_tokens: list[list[str]],
+    candidates: int = CANDIDATES,
 ) -> dict[str, dict]:
     dataset = {}
     for query_id in query_ids:
@@ -145,7 +146,7 @@ def build_dataset(
                     weight / (RRF_K + rank)
                 )
         hybrid_order = sorted(fused, key=fused.__getitem__, reverse=True)
-        candidate_indices = hybrid_order[:CANDIDATES]
+        candidate_indices = hybrid_order[:candidates]
 
         features = query_feature(
             query,

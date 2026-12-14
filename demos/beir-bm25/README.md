@@ -45,6 +45,7 @@ uv run python llm_rerank.py            # 本地 qwen3 listwise rerank
 uv run python learned_rerank.py        # 特征 + 逻辑回归 reranker
 HF_ENDPOINT=https://hf-mirror.com uv run python cross_encoder_rerank.py  # 神经 reranker
 uv run python lambdamart_rerank.py     # LightGBM LambdaMART
+uv run python candidate_depth.py       # 候选深度 20/50/100
 ```
 
 流程：
@@ -179,6 +180,23 @@ Hybrid 的 train 子集权重搜索：
 注意 validation 0.8521 远高于 test 0.7485：早期停止/选参在 validation 上会乐观，
 且 train/validation 与 test 的查询分布有差异；**以 test 数字为准**。
 
+### 候选深度实验
+
+同一套 LambdaMART 与特征，只改变候选池深度（Hybrid top-N）：
+
+| 深度 | 训练样本 | 最佳迭代 | val nDCG@10 | test nDCG@10 | MRR@10 | Recall@10 |
+| ---- | -------- | -------- | ----------- | ------------ | ------ | --------- |
+| 20 | 12,940 | 72 | **0.8521** | 0.7485 | 0.7169 | 0.8669 |
+| 50 | 32,350 | 92 | 0.7869 | 0.7540 | 0.7210 | 0.8752 |
+| 100 | 64,700 | 94 | 0.7745 | **0.7566** | 0.7209 | **0.8886** |
+
+- 深度越大，相关文档越可能进入候选池，test nDCG@10 和 Recall@10 上升；
+- 但按 validation 选深度会选 **20**，按 test 观察最佳是 **100**：
+  validation 与 test 出现反转，说明验证集选参不可靠；
+- test 数字只用于报告，不能拿 test 调深度；
+- 深度 100 比 Hybrid 高 **+3.66pp**，但训练样本和 rerank 成本是 20 的 5 倍；
+- 生产应用交叉验证/独立验证选深度，并按延迟预算做两阶段召回。
+
 ## 解读
 
 - **Dense 明显强于 BM25**：nDCG@10 从 0.6602 提到 0.7062（+4.6pp）；
@@ -204,8 +222,9 @@ BEIR 论文 SciFact BM25 nDCG@10 约 **0.665**，本 demo 的 0.6602 已在同�
 - 只跑了一个数据集（SciFact），不能代表所有领域；
 - Dense 只用了一个 0.6B 模型，没有对比更大模型；
 - 没有 SPLADE、更大 embedding 模型；
-- Learned reranker / LambdaMART 只用 Hybrid top-20 候选和 9 个手工特征，
+- Learned reranker / LambdaMART 只用 Hybrid 候选和 9 个手工特征，
   上限受候选生成和特征质量限制；
+- 候选深度实验里 validation 选 20、test 观察 100，验证集选参存在分布差异；
 - Cross-encoder 只试了 MiniLM/BGE-base 两个模型，没有领域微调；
 - LLM rerank 只跑了 40 条查询，未做 prompt/模型调优；
 - BM25 没有 stemming，Dense 没有做文档/查询对称性调优；
