@@ -41,6 +41,7 @@ uv sync
 | 05 | `05_context_compression.py` | 上下文压缩：句级抽取与证据保留 |
 | 06 | `06_security_injection_acl.py` | 安全：间接提示注入与多租户 ACL |
 | 07 | `07_reliability_checklist.md` | 可靠性与安全检查清单 |
+| 08 | `08_adaptive_rag.py` | Adaptive-RAG：复杂度分类 + 按需分解 |
 
 ## 已验证的结果
 
@@ -141,6 +142,25 @@ gold 保留和答案覆盖都降到 67%。
 结论：文档里的“指令”会被模型当指令执行；必须在结构上隔离不可信数据，
 ACL 必须在检索前过滤，不能先召回再在 prompt 里删。
 
+### Lesson 08：Adaptive-RAG
+
+15 条标注查询：4 条 A（不检索）+ 6 条 B（单步）+ 5 条 C（多步）。
+
+| 策略 | 分类准确率 | 覆盖率 | 平均检索次数 | 平均 LLM 调用 |
+| ---- | ---------- | ------ | ------------ | ------------- |
+| Always single | — | 87.9% | 1.00 | 0.00 |
+| 规则分类器 | **100%** | 87.9% | 1.40 | 0.33 |
+| LLM 分类器 | 80% | 87.9% | 1.67 | 1.47 |
+
+结论：
+
+- 规则分类器在本课标注上 100%，LLM 分类器把部分单步问题误判成多步（80%）；
+- 多步分解在 BM25 选型、MCP 安全、本地部署上提升覆盖，
+  但在上下文超限、RRF 重排序上引入子问题漂移；
+- 平均覆盖率与 Always single 持平，但检索次数和 LLM 调用更高；
+- Adaptive-RAG 适合“有大量 A 类或明确多跳”的流量，
+  不能假设按复杂度路由一定提升平均质量。
+
 ## 运行
 
 ```bash
@@ -151,6 +171,7 @@ uv run python 03_self_rag_crag.py
 uv run python 04_conversational_memory.py
 uv run python 05_context_compression.py
 uv run python 06_security_injection_acl.py
+uv run python 08_adaptive_rag.py
 ```
 
 02 的查询分解结果会缓存到 `workspace/lesson02/`（已 gitignore）。
@@ -166,6 +187,7 @@ uv run python 06_security_injection_acl.py
 | 05 上下文压缩 | ✅ 可运行 |
 | 06 安全 | ✅ 可运行 |
 | 07 检查清单 | ✅ 已完成 |
+| 08 Adaptive-RAG | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -175,4 +197,5 @@ uv run python 06_security_injection_acl.py
 4. **对话记忆**：指代补全应该用完整历史还是摘要？成本如何权衡？
 5. **压缩**：压缩率和证据保留怎么一起评测？
 6. **安全**：间接注入和越权检索分别靠什么结构性防御？
-7. **可靠性**：超时、重试、熔断、降级、回滚怎么组合？
+7. **Adaptive-RAG**：复杂度分类怎么做？多步分解什么时候值得？
+8. **可靠性**：超时、重试、熔断、降级、回滚怎么组合？
