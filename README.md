@@ -17,7 +17,7 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 | 07 | [courses/07-incremental-rag](courses/07-incremental-rag/) | 增量索引与知识更新：变更检测 → 增量构建 → CRUD 测试 → 蓝绿切换 → 代码符号 | 5/5 课可运行 | 复用 qwen3-embedding:0.6b |
 | 08 | [courses/08-self-evolving-agents](courses/08-self-evolving-agents/) | 自进化 Agent 与 RSI：版本化产物 → harness 变异 → 本体演化 → 评测门禁与回滚 | 4/4 课可运行 | 复用 qwen3-embedding:0.6b |
 | 09 | [courses/09-rag-retrieval-quality](courses/09-rag-retrieval-quality/) | RAG 数据与检索质量：PDF/表格解析 → 进阶分块 → RAPTOR → 重排/MMR → 稀疏/后期交互 → 向量索引 | 6/6 课可运行 + 视觉检索笔记 | PDF 工具 + qwen3 模型 + numpy |
-| 10 | [courses/10-adaptive-rag-reliability](courses/10-adaptive-rag-reliability/) | 自适应 RAG 与安全：查询路由 → 分解 → Self-RAG/CRAG → 对话记忆 → 上下文压缩 → 注入/ACL → Adaptive-RAG | 7/7 课可运行 + 清单 | 复用 qwen3:8b + qwen3-embedding:0.6b |
+| 10 | [courses/10-adaptive-rag-reliability](courses/10-adaptive-rag-reliability/) | 自适应 RAG 与安全：查询路由 → 分解 → Self-RAG/CRAG → 对话记忆 → 上下文压缩 → 注入/ACL → Adaptive-RAG → 投毒/PII/删除 | 8/8 课可运行 + 清单 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 11 | [courses/11-domain-rag-capstone](courses/11-domain-rag-capstone/) | 领域 RAG 与 Capstone：代码符号 → 表格 SQL → 多模态 caption/OCR → 管道契约 → 多源助手 | 5/5 课可运行 + 框架笔记 | 复用 qwen3:8b + qwen3-embedding:0.6b + sqlite3 |
 | 12 | [courses/12-production-capstone](courses/12-production-capstone/) | 生产化 Capstone：多源 FastAPI 服务 → ACL/缓存/限流 → trace → 回归门禁 | 2/2 课可运行 + 清单 | FastAPI :8011 + qwen3 |
 
@@ -121,7 +121,7 @@ flowchart TB
 | 生产 / 可观测 | 能上线吗？ | trace、cost、gate、FastAPI、限流、缓存、GPU 批处理 | trace/cost/regression/FastAPI、多源服务/ACL/缓存/限流（12） | P1：向量库运维、GPU 批处理、分布式 trace/多租户 |
 | 更新 / 版本化 | 数据变了怎么办？ | incremental indexing、upsert/delete、blue-green、CRUD tests、lineage | Course 07 全部 | P1：图/本体增量、权限与删除合规 |
 | 自进化 / RSI | 系统能改自己吗？ | RSI-Env、Self-Evolving Harness、MetaRSI、CoRSI | 版本化产物、harness 变异、本体演化、RSI loop | P2：LLM 自动提案、自动改 harness、评测器演化 |
-| 安全 / 权限 | 可信吗？ | 间接提示注入、RAG poisoning、ACL、多租户、PII、删除合规 | 生产检查清单、注入 demo、ACL 过滤（10）、服务级 ACL/限流（12） | P0：投毒、PII、删除合规、真实认证 |
+| 安全 / 权限 | 可信吗？ | 间接提示注入、RAG poisoning、ACL、多租户、PII、删除合规 | 生产检查清单、注入/ACL/投毒/PII/删除（10）、服务级 ACL/限流（12） | P0：真实认证；P1：完整合规审计 |
 | 多模态 / 领域 | 非文本场景 | PDF/图表/图片/视频/音频、代码 RAG、SQL/表格 RAG | 代码符号级更新、PDF/表格（09）、ColPali 笔记、代码/表格/caption-OCR/Capstone（11） | P1：真实 OCR/VLM、SQL 多表、代码调用图、RAFT |
 | 框架 / 生态 | 用什么工具？ | LangChain、LlamaIndex、Haystack、DSPy、RAGFlow、Dify | 刻意手写、最小契约、框架笔记（11）、LangChain/LlamaIndex 实测（demo） | P1：Haystack/DSPy 等更多框架 |
 
@@ -134,7 +134,7 @@ flowchart TB
 | P0 | cross-encoder rerank、MMR、self-query | 排序与过滤是精度的关键 | ✅ 09 MMR/self-query；demo 完成 cross-encoder/LambdaMART rerank |
 | P0 | 查询分解、Adaptive-RAG 路由 | 多跳与混合难度查询的基础 | 🟡 路由/分解/Adaptive-RAG 简化版完成（10）；完整训练分类器待补 |
 | P0 | Self-RAG、CRAG、Adaptive-RAG | 让检索知进退，减少无效检索 | 🟡 Self-RAG/CRAG/Adaptive-RAG 简化版完成（10）；完整版待补 |
-| P0 | RAG 安全：间接注入、投毒、ACL | 上线前必须处理 | 🟡 间接注入/ACL 完成（10）、服务级 ACL/限流（12）；投毒/PII/删除待补 |
+| P0 | RAG 安全：间接注入、投毒、ACL | 上线前必须处理 | 🟡 注入/ACL/投毒/PII/删除 demo 完成（10/12）；真实认证/完整合规待补 |
 | P0 | 标准评测：BEIR/MTEB/RAGAS + 在线 A/B | 从“自建指标”走向可横向比较 | 🟡 05 + demo 完成 BEIR SciFact/RAGAS/A-B/合成；MTEB/人工校准待补 |
 | P1 | SPLADE、ColBERT、ColPali | 检索模型与多模态检索的进阶路线 | 🟡 SPLADE-lite/句级 MaxSim/ColPali 笔记；真模型待补 |
 | P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 | 🟡 对话记忆/抽取压缩完成（10）；长期记忆/LLMLingua 待补 |
@@ -167,7 +167,7 @@ flowchart TB
 - **Course 07：增量索引与知识更新** —— 已完成：content_hash 变更检测、增量建索引、CRUD/回归测试、蓝绿切换与缓存失效、代码符号级更新。
 - **Course 08：自进化 Agent 与 RSI** —— 已完成：版本化产物、harness 变异与评测门禁、本体演化与迁移、policy 隔离与回滚。
 - **Course 09：RAG 数据与检索质量** —— 已完成 6 课 + ColPali 笔记：PDF/表格解析、Parent-child/Contextual、RAPTOR、LLM rerank/MMR/self-query、SPLADE-lite/句级 MaxSim、IVF/PQ；结果见课程 README。
-- **Course 10：自适应 RAG、可靠性与安全** —— 已完成 7 课 + 清单：查询路由、查询分解、Self-RAG/CRAG、对话记忆、上下文压缩、间接注入与 ACL、Adaptive-RAG 复杂度分类；结果见课程 README。
+- **Course 10：自适应 RAG、可靠性与安全** —— 已完成 8 课 + 清单：查询路由、查询分解、Self-RAG/CRAG、对话记忆、上下文压缩、间接注入与 ACL、Adaptive-RAG 复杂度分类、投毒/PII/删除合规；结果见课程 README。
 - **Course 11：领域 RAG 与 Capstone** —— 已完成 5 课 + 框架笔记：代码 AST 符号检索、表格 text-to-SQL、多模态 caption/OCR、管道契约、多源 Capstone；结果见课程 README。
 - **Course 12：生产化 Capstone** —— 已完成 2 课 + 清单：多源 FastAPI 服务、ACL/缓存/限流、trace/stats、11 条回归门禁；结果见课程 README。
 - **Demo：framework-compare** —— 已完成：同一 BM25 下自写契约 vs LangChain vs LlamaIndex 的依赖、延迟与代码量对比。
