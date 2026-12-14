@@ -42,6 +42,7 @@ uv sync
 | 08 | `08_online_ab.py` | 在线 A/B：CI、p 值、护栏、SRM、样本量、偷看 |
 | 09 | `09_large_scale_eval.py` | 合成大规模评测：113 条查询、bootstrap CI、配对显著性 |
 | 10 | `10_judge_calibration.py` | LLM judge 人工校准：一致率、kappa、阈值、ECE |
+| 11 | `11_mteb_style.py` | MTEB-style 多任务 embedding 评测：检索/重排/STS/分类/聚类/句对 |
 
 ## 已验证的结果
 
@@ -182,6 +183,32 @@ Dense 100%/0.966，Hybrid 96.6%/0.937。
 - 高置信区间准确率 100%，中置信区间校准较差（ECE 0.157）；
 - 小样本 kappa 置信区间很宽，生产至少要 100+ 条并双人标注。
 
+### Lesson 11：MTEB-style 多任务 embedding 评测
+
+本地 `qwen3-embedding:0.6b`，57 个分块 / 16 条查询 / 16 篇文档 / 30 对人工相似度句对：
+
+| 任务 | 指标 | 结果 |
+| ---- | ---- | ---- |
+| Retrieval（带查询指令） | nDCG@4 / MRR@10 / hit@4 | 0.810 / 0.773 / 93.8% |
+| Retrieval（无查询指令） | nDCG@4 / MRR@10 / hit@4 | **0.833 / 0.804 / 93.8%** |
+| Reranking（4 候选分块） | nDCG@4 / MAP@4 | 0.977 / 0.969 |
+| STS（30 句对） | Spearman / Pearson | 0.792 / 0.784 |
+| Classification（4 类 LOO kNN） | accuracy / macro-F1 | 37.5% / 0.254 |
+| Clustering（k-means k=4） | ARI / NMI | 0.255 / 0.416 |
+| PairClassification（30 句对） | AP / best-F1 | 0.947 / 0.929 @cos 0.68 |
+
+结论：
+
+- MTEB 式多任务评测能暴露“检索强 ≠ 其他任务强”：本课检索 Reranking 0.977，
+  但 4 类文档 kNN 只有 37.5%、聚类 ARI 0.255；
+- 查询指令在本课分块级检索上没有提升，反而略降（0.810 vs 0.833）：
+  instruction 不是万能开关，必须在自己的语料上消融；
+- 分类/聚类差可能来自类别定义主观、每类文档太少、整篇文档混合多个主题，
+  不能仅凭 16 篇文档断言模型能力；
+- 这是 MTEB-style 小型自建套件，不是官方 MTEB leaderboard；
+  正式选型应在官方任务 + 领域标注集 + 下游 RAG 指标上共同评估；
+- 小样本指标置信区间很宽，结果只用于理解评测维度与流程。
+
 ## 运行
 
 ```bash
@@ -195,6 +222,7 @@ uv run python 07_ragas_style_eval.py
 uv run python 08_online_ab.py
 uv run python 09_large_scale_eval.py
 uv run python 10_judge_calibration.py
+uv run python 11_mteb_style.py
 ```
 
 Lesson 06 会把迷你 BEIR 与 run 文件写到 `workspace/lesson06/`（已 gitignore）。
@@ -213,6 +241,7 @@ Lesson 06 会把迷你 BEIR 与 run 文件写到 `workspace/lesson06/`（已 git
 | 08 在线 A/B | ✅ 可运行 |
 | 09 大规模合成评测 | ✅ 可运行 |
 | 10 评审人工校准 | ✅ 可运行 |
+| 11 MTEB-style 评测 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -227,3 +256,5 @@ Lesson 06 会把迷你 BEIR 与 run 文件写到 `workspace/lesson06/`（已 git
 8. **合成评测**：113 条合成查询能解决小样本问题吗？词面泄漏怎么诊断？
 9. **评审校准**：一致率、kappa、阈值和 ECE 分别说明什么？
 10. **评测设计**：如何避免在评测集上过拟合？回归门禁应该拦什么？
+11. **MTEB-style**：为什么 embedding 评测不能只看检索？
+    STS、分类、聚类、句对分类分别在测什么？查询指令为什么不一定提升？
