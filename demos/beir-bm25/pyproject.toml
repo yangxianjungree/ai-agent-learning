@@ -1,0 +1,6 @@
+[project]
+name = "demo-beir-bm25"
+version = "0.1.0"
+description = "在 BEIR SciFact 上跑 BM25：真实 corpus/queries/qrels"
+requires-python = ">=3.14"
+dependencies = []
