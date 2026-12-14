@@ -1,4 +1,4 @@
-# Demo：BEIR SciFact 上的真实 BM25 评测
+# Demo：BEIR SciFact 上的真实 BM25 / Dense / Hybrid 评测
 
 前面课程的评测集都是自建的小语料。这个 demo 换成真实公开基准：
 
@@ -9,12 +9,14 @@
 - 数据约 2.7MB，来自 BEIR 官方数据集
 
 目标：用真实 `corpus.jsonl / queries.jsonl / qrels.tsv` 跑一遍
-标准检索评测，而不是自己构造 qrels。
+标准检索评测，而不是自己构造 qrels；再比较 BM25、Dense 和 Hybrid。
 
 ## 数据
 
 ```bash
 cd demos/beir-bm25
+uv sync
+
 # 可选：需要代理时
 HTTPS_PROXY=http://127.0.0.1:7890 uv run python prepare_data.py
 # 不需要代理
@@ -35,19 +37,26 @@ workspace/scifact/
 ## 评测
 
 ```bash
-uv run python evaluate.py
+uv run python evaluate.py             # BM25
+uv run python embed_scifact.py        # Dense 向量，首次较慢
+uv run python evaluate_dense_hybrid.py
 ```
 
 流程：
 
-1. 英文分词：小写 + 去停用词，不做 stemming；
-2. 在 train 的前 120 条查询上网格搜索 `k1/b`；
-3. 用最佳配置在 test 300 条上报告指标；
-4. 保存 TREC run 文件到 `workspace/run_scifact_bm25.trec`。
+1. BM25：英文分词（小写 + 去停用词，不做 stemming），
+   在 train 前 120 条查询上网格搜索 `k1/b`，test 300 条报告；
+2. Dense：`qwen3-embedding:0.6b`，用 Ollama `/api/embed` 批量编码
+   5,183 篇文档和 1,109 条查询，查询加英文 retrieval instruction；
+3. Hybrid：BM25 + Dense 的 RRF，权重只在 train 子集上选；
+4. 保存 TREC run 文件到 `workspace/`。
+
+首次 `embed_scifact.py` 在本机 Ollama 上约需十几分钟；
+向量缓存约 25MB，后续直接加载。
 
 ## 结果
 
-train 子集网格：
+### BM25：train 子集网格
 
 | k1 | b | nDCG@10 | Recall@100 |
 | -- | - | ------- | ---------- |
@@ -55,41 +64,48 @@ train 子集网格：
 | 1.2 | 0.5 | **0.6218** | 0.9083 |
 | 1.5 | 0.75 | 0.6085 | 0.9083 |
 
-test 300 条：
+### test 300 条
 
-| 指标 | 值 |
-| ---- | -- |
-| nDCG@10 | **0.6602** |
-| Recall@100 | 0.8726 |
-| MAP | 0.6249 |
-| MRR@10 | 0.6289 |
+| 方法 | nDCG@10 | Recall@100 | MAP | MRR@10 |
+| ---- | ------- | ---------- | --- | ------ |
+| BM25 | 0.6602 | 0.8726 | 0.6250 | 0.6289 |
+| Dense（qwen3-embedding:0.6b） | 0.7062 | 0.9433 | 0.6619 | 0.6687 |
+| **Hybrid（RRF）** | **0.7200** | **0.9567** | **0.6792** | **0.6835** |
 
-评测耗时约 1.6s（纯 Python BM25）。
+Hybrid 的 train 子集权重搜索：
 
-BEIR 论文中 SciFact 的 BM25 nDCG@10 约为 **0.665**，
-本 demo 的 0.6602 已在同一量级；差异来自分词、停用词、
-stemming、字段处理和 `k1/b` 选择。
+| BM25 权重 | Dense 权重 | nDCG@10 |
+| --------- | ---------- | ------- |
+| 1.0 | 1.0 | 0.6932 |
+| 2.0 | 1.0 | 0.6849 |
+| 1.0 | 2.0 | **0.7095** |
+| 1.5 | 1.0 | 0.6972 |
+
+最佳：**BM25×1.0 + Dense×2.0**。
 
 ## 解读
 
-- **真实 qrels 的价值**：测试集有 300 条查询，不再是一条样本左右指标。
-- **BM25 仍然很强**：在 SciFact 这种术语密集的科学检索上，
-  简单 BM25 就能接近论文基线。
-- **调参要分 train/test**：本 demo 只在 train 子集选 `k1/b`，test 只报告。
-- **分词影响很大**：没有 stemming 仍能接近基线，但换数据集可能差很多。
-- **run 文件可复现**：`run_scifact_bm25.trec` 可用 `trec_eval` 等工具复核。
-- **下一步**：Dense/Hybrid 需要为 5,183 篇文档建向量；
-  MTEB 则要覆盖更多任务和模型，成本更高。
+- **Dense 明显强于 BM25**：nDCG@10 从 0.6602 提到 0.7062（+4.6pp）；
+- **Hybrid 再提升**：0.7200（比 BM25 +6.0pp，比 Dense +1.4pp）；
+- **本地 0.6B embedding 已经够用**：不需要云 API；
+- **权重有影响**：Dense 权重 2.0 比 1:1 更好，但只在 train 子集上选；
+- **真实 qrels 的价值**：300 条 test 查询，指标比 16 条小样本稳定得多；
+- **和 BEIR 论文比要看设置**：分词、stemming、字段权重、embedding 模型都不同，
+  不能只看一个数字。
+
+BEIR 论文 SciFact BM25 nDCG@10 约 **0.665**，本 demo 的 0.6602 已在同一量级。
 
 ## 环境
 
 - Python 3.14
-- 纯标准库（无第三方依赖）
+- `numpy`
+- 本地 Ollama + `qwen3-embedding:0.6b`
 - 可选 `HTTPS_PROXY` 仅用于下载数据
 
 ## 已知局限
 
-- 只跑了 BM25，没有 Dense/Hybrid；
-- 只用一个数据集（SciFact），不能代表所有领域；
-- 没有 stemming / 字段权重 / RM3；
-- qrels 是 BEIR 标准标注，但 SciFact 的查询分布偏科学事实核查。
+- 只跑了一个数据集（SciFact），不能代表所有领域；
+- Dense 只用了一个 0.6B 模型，没有对比更大模型；
+- 没有 rerank、字段权重、RM3、SPLADE；
+- BM25 没有 stemming，Dense 没有做文档/查询对称性调优；
+- qrels 是 BEIR 标准标注，但 SciFact 偏科学事实核查。
