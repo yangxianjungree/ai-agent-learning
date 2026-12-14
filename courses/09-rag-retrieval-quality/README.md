@@ -22,6 +22,8 @@
 | 06 | `06_vector_index.py` | 暴力检索 vs IVF/PQ，recall/latency/内存 | ✅ 可运行 |
 | 07 | `07_colpali_notes.md` | 视觉文档检索（ColPali）概念与选型 | ✅ 笔记 |
 | 08 | `08_hnsw_faiss.py` | FAISS Flat / IVF / PQ / HNSW 实测 | ✅ 可运行 |
+| 09 | `09_ocr_scanned.py` + `vision_ocr.swift` | 扫描件/图片 OCR（macOS Vision）：清晰/旋转/低清对比 | ✅ 可运行 |
+| 10 | `10_parse_tools_notes.md` | Docling / MinerU / Marker 等解析工具选型笔记 | ✅ 笔记 |
 
 ## 已验证的结果
 
@@ -183,6 +185,34 @@ IVF：nlist=64；PQ：m=16、ksub=256，内存 0.43MB，压缩 22.7×。
 - HNSW 在 efSearch=16 就有 99.4% 召回，延迟 0.013ms，但索引更大、构建更慢；
 - 生产按规模、内存、SLA 和更新频率选索引。
 
+### Lesson 09：扫描件 OCR（macOS Vision）
+
+合成一页带标题、中文段落和表格的报告，渲染为图片：
+
+- 原始 PDF 文本层 220 字符；图片型扫描 PDF 文本层 **0 字符**
+  → 普通 text 提取拿不到内容，必须先渲染再 OCR；
+- Swift 调用 macOS Vision OCR（`zh-Hans` + `en-US`），输出行文本、置信度、bbox。
+
+| 变体 | 行数 | 字符 | 平均置信度 | 关键词召回 |
+| ---- | ---- | ---- | ---------- | ---------- |
+| clean 2x | 18 | 214 | 68.3% | **100%** |
+| rotated 3° | 18 | 212 | 59.4% | 90% |
+| lowres 0.55x + blur | 18 | 209 | 44.4% | 80% |
+
+- 清晰扫描件标题、正文、表格数字全部识别；
+- 旋转 3° 把 `Hybrid` 识别成 `Hyprid`、`0.773` 识别成 `0.713`；
+- 低分辨率 + 模糊出现 `Hyorid`、`content_hash`→`contert hath`、
+  `Q.773` 等错误，关键词召回降到 80%；
+- OCR 输出是“按行文本”，表格行列结构丢失，需要版面/表格结构识别；
+- 保留 bbox 与置信度可用于低置信度人工复核与引用定位。
+
+### Lesson 10：解析工具笔记
+
+- 梳理“文本层检查 → OCR → 版面分析 → 表格结构 → 结构化输出”流水线；
+- 对比 PyMuPDF、pdfplumber、pymupdf4llm、Tesseract、PaddleOCR、
+  Docling、MinerU、Marker、Unstructured 的强项与代价；
+- 未强行安装重型工具的原因：模型/磁盘/下载成本高，且本课已用小实验覆盖关键链路。
+
 ### Lesson 07：ColPali 笔记
 
 - 机制：页面图像 → ViT patch → 视觉语言模型 → 多向量；
@@ -202,7 +232,8 @@ uv sync
 - 生成：`qwen3:8b`
 - Embedding：`qwen3-embedding:0.6b`
 - PDF：PyMuPDF、pdfplumber、pymupdf4llm、reportlab
-- 数值：numpy、faiss-cpu
+- 数值：numpy、faiss-cpu、pillow
+- OCR：macOS 内置 Vision（Swift 脚本调用），无需 tesseract / 云端
 
 ## 语料
 
@@ -222,6 +253,7 @@ uv run python 04_rerank_mmr.py
 uv run python 05_sparse_late.py
 uv run python 06_vector_index.py
 uv run python 08_hnsw_faiss.py
+uv run python 09_ocr_scanned.py
 ```
 
 首次运行 03/05 会多次调用 qwen3 生成摘要/关键词，耗时较长；
@@ -252,3 +284,6 @@ uv run python 08_hnsw_faiss.py
 6. **向量索引**：IVF/PQ 用精度换什么？HNSW 适合什么规模？
    FAISS 的 Flat/IVF/PQ/HNSW 实测差异有多大？
 7. **视觉检索**：ColPali 什么时候值得上？它的存储和延迟代价是什么？
+8. **扫描件 OCR**：为什么图片型 PDF 的文本提取为空？
+   旋转/模糊会怎样影响 OCR 置信度与关键词召回？
+   为什么 OCR 文本不能直接恢复表格结构？
