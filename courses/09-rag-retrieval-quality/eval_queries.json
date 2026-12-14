@@ -1,0 +1,18 @@
+[
+  {"query": "AI Agent 和普通聊天机器人有什么区别？", "source": "01-what-is-ai-agent.md", "heading_any": ["定义"], "gold": "普通聊天机器人"},
+  {"query": "模型调用工具时返回什么？真正的函数由谁执行？", "source": "02-tool-calling.md", "heading_any": ["调用过程"], "gold": "模型本身不会执行任何代码"},
+  {"query": "上下文太长会带来什么问题？截断和摘要各有什么缺点？", "source": "03-context-management.md", "heading_any": ["截断", "摘要压缩"], "gold": "早期信息会被直接丢弃"},
+  {"query": "RAG 的典型流程包含哪些步骤？", "source": "04-rag-intro.md", "heading_any": ["典型流程"], "gold": "检索与问题最相关的 Top-K 分块"},
+  {"query": "分块大小和重叠窗口应该怎么选？", "source": "05-chunking.md", "heading_any": ["参数选择"], "gold": "重叠取块大小的 10% 到 20%"},
+  {"query": "embedding 和余弦相似度是什么关系？", "source": "06-embeddings.md", "heading_any": ["相似度"], "gold": "两个向量的点积除以它们模长的乘积"},
+  {"query": "BM25 中的 IDF 和 k1、b 分别控制什么？", "source": "07-bm25.md", "heading_any": ["公式要点"], "gold": "k1 控制词频增益何时饱和"},
+  {"query": "HNSW 和 FAISS 是做什么的？", "source": "08-vector-index.md", "heading_any": ["近似最近邻"], "gold": "近似最近邻（ANN）"},
+  {"query": "混合检索里的 RRF 怎么计算？", "source": "09-hybrid-search.md", "heading_any": ["倒数排名融合（RRF）"], "gold": "1/(k + rank)"},
+  {"query": "如何评估 RAG 的检索质量？hit@k 是什么？", "source": "10-rag-evaluation.md", "heading_any": ["检索评测"], "gold": "正确来源是否出现在前 k 个检索结果中"},
+  {"query": "模型产生幻觉的常见原因和缓解办法有哪些？", "source": "11-hallucination.md", "heading_any": ["幻觉的来源", "缓解方法"], "gold": "问题超出训练数据"},
+  {"query": "MCP 的核心概念和价值是什么？", "source": "12-mcp.md", "heading_any": ["核心概念"], "gold": "工具（Tools）"},
+  {"query": "多 Agent 协作有哪些常见模式和代价？", "source": "13-multi-agent.md", "heading_any": ["常见模式"], "gold": "规划-执行"},
+  {"query": "给 Agent 文件权限时应该做哪些安全措施？", "source": "14-safety.md", "heading_any": ["最小权限", "沙箱", "人类审批"], "gold": "拦截 ../ 和绝对路径"},
+  {"query": "Q4_K_M 量化是什么意思？Ollama 在 Apple Silicon 上如何加速？", "source": "15-local-models.md", "heading_any": ["量化", "GPU 加速"], "gold": "4 bit 附近做混合量化"},
+  {"query": "什么时候应该用 RAG，什么时候用微调？", "source": "16-fine-tuning-vs-rag.md", "heading_any": ["RAG 适合什么", "微调适合什么"], "gold": "知识频繁变化"}
+]

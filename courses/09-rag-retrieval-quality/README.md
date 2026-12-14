@@ -1,0 +1,227 @@
+# Course 09：RAG 数据与检索质量
+
+真实 RAG 的第一瓶颈通常不是 embedding 不够强，而是：
+
+- 文档没有正确解析（PDF 版面、表格、扫描件）
+- 分块切坏了（脱离上下文、粒度不合适）
+- 排序与过滤不够（rerank、MMR、metadata）
+- 索引没有选对（暴力检索、IVF、PQ、HNSW）
+
+本课程在本地 qwen3:8b + qwen3-embedding:0.6b 上逐项做可运行实验，
+所有指标都在同一套 16 篇 Markdown 语料和 16 条 gold 查询上对比。
+
+## 课程
+
+| # | 文件 | 主题 | 状态 |
+| - | ---- | ---- | ---- |
+| 01 | `01_pdf_layout.py` | PDF/表格解析：纯文本 vs 版面感知 | ✅ 可运行 |
+| 02 | `02_advanced_chunking.py` | Parent-child、Contextual Retrieval | ✅ 可运行 |
+| 03 | `03_raptor.py` | RAPTOR：层级聚类 + 递归摘要 + 跨层检索 | ✅ 可运行 |
+| 04 | `04_rerank_mmr.py` | LLM rerank、MMR、self-query | ✅ 可运行 |
+| 05 | `05_sparse_late.py` | SPLADE-lite、句级 MaxSim（轻量实验） | ✅ 可运行 |
+| 06 | `06_vector_index.py` | 暴力检索 vs IVF/PQ，recall/latency/内存 | ✅ 可运行 |
+| 07 | `07_colpali_notes.md` | 视觉文档检索（ColPali）概念与选型 | ✅ 笔记 |
+
+## 已验证的结果
+
+### Lesson 01：PDF 解析
+
+合成 PDF 包含标题、段落、表格：
+
+- PyMuPDF 纯文本：能读到部分数字，但表格行列关系丢失；
+- `pymupdf4llm`：保留 Markdown 标题与表格；
+- `pdfplumber`：正确提取表格行；
+- 按字号识别标题：`方法对比`、`结论`、`更新策略` 全部识别。
+
+### Lesson 02：进阶分块
+
+| 策略 | 块数 | BM25 hit@4 | BM25 MRR | Dense hit@4 | Dense MRR |
+| ---- | ---- | ---------- | -------- | ----------- | --------- |
+| baseline | 57 | 87.5% | 0.756 | 93.8% | 0.773 |
+| parent-child | 58 | 87.5% | 0.723 | 87.5% | 0.723 |
+| contextual | 57 | **100%** | **0.812** | **100%** | **0.813** |
+
+Contextual Retrieval 的轻量版（文档/章节前缀）提升明显；
+parent-child 在这套语料上反而略降，说明分块策略没有绝对最优。
+
+### Lesson 03：RAPTOR
+
+构建结果：57 个叶子 + 8 个 L1 摘要 + 3 个 L2 摘要 + 1 个根摘要 = 69 个节点，
+共 12 次 LLM 摘要调用。
+
+单跳 gold 查询：
+
+| 模式 | hit@1 | hit@4 | MRR |
+| ---- | ----- | ----- | --- |
+| leaf-only | 62.5% | 93.8% | 0.773 |
+| RAPTOR | 62.5% | 93.8% | 0.769 |
+
+4 条主题型查询：
+
+| 模式 | top-4 上下文单元覆盖率 | 6 叶子预算覆盖率 |
+| ---- | ---------------------- | ---------------- |
+| leaf-only | 25.8% | 43.3% |
+| RAPTOR | **45.0%** | **45.0%** |
+
+结论：
+
+- RAPTOR 对单跳精确查询基本中性，摘要节点可能轻微挤占排名；
+- 主题型查询的 top-4 来源覆盖明显提升，但聚类/摘要质量决定上限；
+- 本课第二条主题查询（RAG 检索质量）两种模式都只覆盖 20%，
+  说明多主题查询如果被拆到不同簇，RAPTOR 也救不了；
+- 摘要构建成本是“聚类数 × LLM 调用”，叶子多时要考虑增量更新。
+
+### Lesson 04：重排与上下文选择
+
+**LLM rerank（dense top-8 交给 qwen3 重排）**
+
+| 方案 | hit@1 | hit@4 | MRR |
+| ---- | ----- | ----- | --- |
+| dense | 62.5% | 93.8% | 0.773 |
+| dense + rerank | **75.0%** | 93.8% | **0.840** |
+
+平均延迟约 1.4s/query（模型已加载；首次运行约 4.8s），
+16 条查询约 11.6k prompt tokens。
+
+**MMR（dense top-20 中选 6 条）**
+
+| 方案 | hit@4 | MRR | 来源多样性 | 平均相似度 |
+| ---- | ----- | --- | ---------- | ---------- |
+| dense top-6 | 93.8% | 0.766 | 54.2% | 0.519 |
+| MMR λ=0.9 | 93.8% | 0.766 | 55.2% | 0.513 |
+| MMR λ=0.7 | 87.5% | 0.747 | 61.5% | 0.481 |
+| MMR λ=0.5 | 81.2% | 0.726 | **81.2%** | **0.409** |
+
+λ 越小，多样性越高、相关性越低；MMR 适合“给模型看多篇材料”的场景。
+
+**self-query（LLM 抽取 source / heading 过滤条件）**
+
+| 方案 | hit@1 | hit@4 | MRR | source P@4 | 平均候选数 |
+| ---- | ----- | ----- | --- | ---------- | ---------- |
+| unfiltered | 50.0% | 100% | 0.688 | 68.8% | 57.0 |
+| self-query | 50.0% | 100% | 0.688 | **100%** | **3.2** |
+
+4 条查询中 3 条由 LLM 正确抽出 source，1 条（本地模型量化）由词面兜底。
+过滤后 hit@k 没有变化（本来就能召回），但候选集从 57 降到 3.2，
+source P@4 从 68.8% 提升到 100%，对上下文纯度和后续 rerank 成本都有价值。
+
+### Lesson 05：稀疏检索与后期交互
+
+**SPLADE-lite：LLM 关键词扩展 + BM25**
+
+| 方案 | hit@1 | hit@4 | MRR |
+| ---- | ----- | ----- | --- |
+| BM25 | 62.5% | 87.5% | 0.756 |
+| BM25 + 文档扩展 | 68.8% | 87.5% | 0.791 |
+| BM25 + 查询扩展 | 68.8% | **93.8%** | **0.795** |
+| BM25 + 两者 | 68.8% | 87.5% | 0.789 |
+
+文档扩展和查询扩展各自都能提升 BM25；两者同时开启没有叠加，
+说明扩展词会引入噪声，扩展不是越多越好。
+
+**句级 MaxSim vs 整块 dense**
+
+| 方案 | hit@1 | hit@4 | MRR |
+| ---- | ----- | ----- | --- |
+| Dense 整块 | 62.5% | 93.8% | 0.773 |
+| 句级 MaxSim 独立 | 31.2% | 75.0% | 0.536 |
+| Dense + MaxSim α=0.05 | 62.5% | 93.8% | 0.772 |
+| Dense + MaxSim α=0.1 | 56.2% | 93.8% | 0.741 |
+| Dense + MaxSim α=0.2 | 56.2% | 87.5% | 0.727 |
+| MaxSim rerank top-20 | 31.2% | 75.0% | 0.537 |
+
+这是一个负结果：把句子切开再取 max，不能复现 ColBERT。
+真正的 ColBERT 依赖 token 级表示和端到端训练；
+SPLADE-lite 也只是“LLM 扩展 + BM25”的近似，不是真正的 SPLADE 模型。
+
+### Lesson 06：向量索引
+
+数据：20,000 条 128 维合成向量（2,000 个真实簇，平均每簇 10 条），200 条查询。
+IVF：nlist=64；PQ：m=16、ksub=256，内存 0.43MB，压缩 22.7×。
+
+| 方案 | recall@10 | 延迟/查询 | 内存 |
+| ---- | --------- | --------- | ---- |
+| 暴力检索 | 100% | 0.18ms | 9.8MB |
+| IVF nprobe=1 | 70.3% | 0.03ms | 9.8MB |
+| IVF nprobe=4 | 87.1% | 0.10ms | 9.8MB |
+| IVF nprobe=8 | 92.7% | 0.17ms | 9.8MB |
+| IVF nprobe=16 | 96.6% | 0.39ms | 9.8MB |
+| PQ m=16 | 84.9% | 2.42ms | **0.43MB** |
+| IVF(4) + PQ | 78.9% | 0.19ms | **0.43MB** |
+| IVF(8) + PQ | 82.3% | 0.34ms | **0.43MB** |
+
+结论：
+
+- IVF 用 nprobe 控制 recall/延迟权衡；
+- PQ 大幅压缩内存，但会损失精度，且 numpy 实现的 ADC 不一定更快；
+- IVF+PQ 先用粗聚类缩小候选，再用 PQ 打分，是常见组合；
+- 合成数据每簇约 10 条，recall@10 更接近“是否找对簇”；
+  真实数据要结合 recall@k 与端到端任务评测；
+- 绝对值不代表 FAISS/HNSWlib/ScaNN；生产应使用优化实现。
+
+### Lesson 07：ColPali 笔记
+
+- 机制：页面图像 → ViT patch → 视觉语言模型 → 多向量；
+  查询 token 与页面 patch 做 MaxSim；
+- 优点：免 OCR、保留版面/表格/图表，页面级引用；
+- 代价：多向量存储、MaxSim 延迟、VLM 推理成本、更新粒度粗；
+- 适用：财报、论文、扫描件、PPT；不适用纯文本、低预算、句子级引用场景；
+- 本课只做笔记，不强行用文本模型模拟视觉检索。
+
+## 环境
+
+```bash
+brew services start ollama
+uv sync
+```
+
+- 生成：`qwen3:8b`
+- Embedding：`qwen3-embedding:0.6b`
+- PDF：PyMuPDF、pdfplumber、pymupdf4llm、reportlab
+- 数值：numpy
+
+## 语料
+
+- `data/`：16 篇 Markdown 语料（从 Course 02 复制）
+- Lesson 01 会在 `workspace/` 下生成合成 PDF
+- `workspace/`、`index/` 已 gitignore；删除 `index/` 会自动重建
+- RAPTOR 树、文档/查询扩展、句级向量都会缓存在 `index/`
+
+## 运行
+
+```bash
+cd courses/09-rag-retrieval-quality
+uv run python 01_pdf_layout.py
+uv run python 02_advanced_chunking.py
+uv run python 03_raptor.py
+uv run python 04_rerank_mmr.py
+uv run python 05_sparse_late.py
+uv run python 06_vector_index.py
+```
+
+首次运行 03/05 会多次调用 qwen3 生成摘要/关键词，耗时较长；
+之后会加载 `index/` 缓存。
+
+## 关键结论
+
+1. **先修数据，再换模型**：解析和分块对召回的影响，往往大于换 embedding。
+2. **Contextual Retrieval 性价比高**：程序化文档/章节前缀就能显著提升。
+3. **RAPTOR 不是万能**：单跳基本中性，主题型查询才可能受益，且依赖聚类质量。
+4. **rerank 提升精度，MMR 提升多样性**：两者目标不同，要分别评测。
+5. **self-query 的价值在约束**：候选集和权限范围缩小，source 纯度提升。
+6. **扩展有噪声**：文档/查询扩展各自有效，但不保证可叠加。
+7. **late interaction 不能随便近似**：句级 MaxSim 明显不如整块 dense，
+   真正的 ColBERT 需要 token 级训练。
+8. **索引是取舍**：IVF 用 recall 换延迟，PQ 用精度换内存；
+   先明确 SLA，再选 nprobe / 码字数量 / HNSW 参数。
+
+## 每课要搞懂的问题
+
+1. **PDF 解析**：为什么表格行列关系会丢？版面感知解析多了什么信息？
+2. **进阶分块**：Parent-child 和 Contextual Retrieval 各自解决什么问题？
+3. **RAPTOR**：层级摘要适合什么类型的问题？构建成本是多少？
+4. **重排**：cross-encoder 和 bi-encoder 的本质区别是什么？MMR 解决什么？
+5. **稀疏/后期交互**：SPLADE 与 ColBERT 各在哪个环节做文章？
+   为什么本课的句级 MaxSim 近似失败？
+6. **向量索引**：IVF/PQ 用精度换什么？HNSW 适合什么规模？
+7. **视觉检索**：ColPali 什么时候值得上？它的存储和延迟代价是什么？

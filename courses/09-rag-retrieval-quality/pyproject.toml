@@ -1,0 +1,14 @@
+[project]
+name = "course-09-rag-retrieval-quality"
+version = "0.1.0"
+description = "RAG 数据与检索质量：解析、分块、RAPTOR、重排、索引"
+requires-python = ">=3.14"
+dependencies = [
+    "openai>=1.60",
+    "python-dotenv>=1.0",
+    "numpy>=2.0",
+    "pymupdf>=1.26",
+    "pdfplumber>=0.11",
+    "reportlab>=4.2",
+    "pymupdf4llm>=0.0.17",
+]
