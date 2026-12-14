@@ -9,4 +9,6 @@ dependencies = [
     "numpy>=2.0",
     "langchain-core>=0.3",
     "llama-index-core>=0.12",
+    "haystack-ai>=3.6.0",
+    "dspy>=3.5.0",
 ]

@@ -1,13 +1,15 @@
-# Demo：自写契约 vs LangChain vs LlamaIndex
+# Demo：自写契约 vs LangChain vs LlamaIndex vs Haystack vs DSPy
 
 同一套 57 个分块、同一个 BM25、同一个 `hit@4` 评测，
-分别用三种方式实现 Retriever：
+分别用五种方式接入 Retriever / 程序：
 
 1. 自写 `CustomBM25Retriever.search()`
 2. LangChain `BaseRetriever._get_relevant_documents()`
 3. LlamaIndex `BaseRetriever._retrieve()`
+4. Haystack `@component` + `run()`
+5. DSPy `RetrieverModel` + `dspy.Retrieve` + `RAGModule`（DummyLM 离线验证契约）
 
-目的不是比较检索质量（三者底层完全相同），而是比较：
+目的不是比较检索质量（底层完全相同），而是比较：
 适配代码量、依赖数量、调用延迟、抽象成本。
 
 ## 环境
@@ -20,7 +22,7 @@ uv sync
 依赖：
 
 - 自写部分：`openai`、`python-dotenv`、`numpy`（本地 embedding 用）
-- 框架：`langchain-core`、`llama-index-core`
+- 框架：`langchain-core`、`llama-index-core`、`haystack-ai`、`dspy`
 
 ## 运行
 
@@ -35,8 +37,9 @@ uv run python compare.py
 
 - 分块：57
 - 查询：16（Course 02 的 gold 集）
-- 已安装依赖：**81** 个（两个 framework core + 传递依赖）
-- `langchain-core 1.9.4`、`llama-index-core 0.14.26`
+- 已安装依赖：**98** 个（四个框架 + 传递依赖）
+- `langchain-core 1.9.4`、`llama-index-core 0.14.26`、
+  `haystack-ai 3.6.0`、`dspy 3.5.0`
 
 检索质量：
 
@@ -45,24 +48,32 @@ uv run python compare.py
 | Custom | 100% | 16 |
 | LangChain | 100% | 12 |
 | LlamaIndex | 100% | 14 |
+| Haystack | 100% | 12 |
+| DSPy | 100% | 25 |
 
 调用延迟（200 次循环，同一 BM25）：
 
 | 实现 | 平均延迟 | 相对开销 |
 | ---- | -------- | -------- |
 | Custom | 0.038ms | 1.00× |
-| LangChain | 0.045ms | 1.19× |
-| LlamaIndex | 0.075ms | 1.99× |
+| LangChain | 0.046ms | 1.21× |
+| LlamaIndex | 0.076ms | 2.00× |
+| Haystack | 0.036ms | 0.96× |
+| DSPy | 0.039ms | 1.04× |
 
-同一查询 Top-1 三者一致：`01-what-is-ai-agent.md`。
+同一查询 Top-1 五者一致：`01-what-is-ai-agent.md`。
+DSPy 用 `DummyLM` 验证 `Retrieve -> Predict(RAGSignature) -> Prediction(answer)` 契约，
+不比较真实 LLM 生成延迟。
 
 ## 怎么解读
 
 - **质量完全一致**：框架没有换检索算法，BM25 还是 BM25。
 - **适配代码不一定更长**：框架的基类接管了回调、异步、序列化等，
   所以 adapter 行数甚至比自写少；成本转移到了依赖和运行时。
-- **依赖成本很高**：81 个包 vs 自写最小依赖；升级、审计、镜像体积都会变重。
-- **延迟有开销**：LangChain 约 +19%，LlamaIndex 约 +2×（本机小数据）。
+- **依赖成本很高**：98 个包 vs 自写最小依赖；升级、审计、镜像体积都会变重。
+- **延迟有开销**：LangChain 约 +21%，LlamaIndex 约 +2×（本机小数据）。
+- **DSPy 的抽象层不同**：Signature/Module 面向 LM 程序与优化器，检索只是
+  `RetrieverModel` 返回带 `long_text` 的 passage；本次只用 DummyLM 验证契约。
 - **框架的价值在生态**：多模型、多向量库、文档加载器、trace、Agent、部署。
 - **小管道手写更可控**：契约简单时，自写更容易调试、审计和裁剪。
 - **不要只看 demo 行数**：要算依赖、升级、锁定、调试和团队熟悉度。

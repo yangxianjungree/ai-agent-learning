@@ -123,7 +123,7 @@ flowchart TB
 | 自进化 / RSI | 系统能改自己吗？ | RSI-Env、Self-Evolving Harness、MetaRSI、CoRSI | 版本化产物、harness 变异、本体演化、RSI loop、LLM 自动提案 + 评测门禁（08） | P2：自动改 harness/代码、评测器演化 |
 | 安全 / 权限 | 可信吗？ | 间接提示注入、RAG poisoning、ACL、多租户、PII、删除合规、JWT/OIDC、审计 | 生产检查清单、注入/ACL/投毒/PII/删除（10）、Token 认证/ACL/限流（12）、HS256 JWT + kid 轮换 + scope + 审计哈希链 + 删除（12） | P1：接成熟 OIDC/IdP、KMS、token 吊销、完整合规审计 |
 | 多模态 / 领域 | 非文本场景 | PDF/图表/图片/视频/音频、代码 RAG、SQL/表格 RAG、RAFT | 代码符号级更新、PDF/表格、扫描件 OCR（09）、ColPali 笔记、代码/表格/caption-OCR/Capstone、RAFT 数据构造与干扰实验（11） | P1：真实 VLM/图表理解、SQL 多表、代码调用图、实际 RAFT 微调 |
-| 框架 / 生态 | 用什么工具？ | LangChain、LlamaIndex、Haystack、DSPy、RAGFlow、Dify | 刻意手写、最小契约、框架笔记（11）、LangChain/LlamaIndex 实测（demo） | P1：Haystack/DSPy 等更多框架 |
+| 框架 / 生态 | 用什么工具？ | LangChain、LlamaIndex、Haystack、DSPy、RAGFlow、Dify | 刻意手写、最小契约、框架笔记（11）、LangChain/LlamaIndex/Haystack/DSPy 实测（demo） | P1：RAGFlow/Dify 等平台实测、DSPy 真实 LLM + 优化器 |
 
 ### 候选扩展优先级
 
@@ -151,7 +151,7 @@ flowchart TB
 
 | 目录 | 说明 | 端口 | 状态 | 备注 |
 | ---- | ---- | ---- | ---- | ---- |
-| [demos/framework-compare](demos/framework-compare/) | 自写契约 vs LangChain vs LlamaIndex | — | 可运行 | 同一 BM25，比较依赖、延迟与代码量 |
+| [demos/framework-compare](demos/framework-compare/) | 自写契约 vs LangChain vs LlamaIndex vs Haystack vs DSPy | — | 可运行 | 同一 BM25，hit@4 均 100%；依赖 98 个；延迟 0.036–0.076ms；DSPy 用 DummyLM 验证契约 |
 | [demos/beir-bm25](demos/beir-bm25/) | BEIR SciFact 真实 BM25/Dense/Hybrid 评测 | — | 可运行 | 5,183 docs / 300 test queries；nDCG@10 0.6602 / 0.7062 / 0.7200；BM25F+RM3 0.6728；Learned rerank 0.7315；LambdaMART 0.7485 / depth-100 0.7566；LambdaMART+MiniLM depth-20 0.7528 / depth-100 0.7562；Neural CE BGE 0.7212 / MiniLM 0.7047；LLM rerank 无增益 |
 
 ## Playground
@@ -170,6 +170,6 @@ flowchart TB
 - **Course 10：自适应 RAG、可靠性与安全** —— 已完成 14 课 + 清单：查询路由、查询分解、Self-RAG/CRAG、对话记忆、上下文压缩、间接注入与 ACL、Adaptive-RAG 复杂度分类、投毒/PII/删除合规、step-back/RAG-Fusion、IRCoT/FLARE-lite、长期记忆、长上下文对比、训练型复杂度分类器（合成 88 条训练，留出 80% vs 规则 100%）、MemGPT/Letta 风格分层记忆（core+archival+冲突更新，100% vs 全历史 80%）；结果见课程 README。
 - **Course 11：领域 RAG 与 Capstone** —— 已完成 6 课 + 框架笔记：代码 AST 符号检索、表格 text-to-SQL、多模态 caption/OCR、管道契约、多源 Capstone、RAFT 风格 SFT 数据构造（16 条）与干扰文档 prompt 级实验（引用正确 6/8）；结果见课程 README。
 - **Course 12：生产化 Capstone** —— 已完成 4 课 + 清单：多源 FastAPI 服务、Bearer token 认证、ACL/缓存/限流、trace/stats、11 条回归门禁、HS256 JWT（kid 轮换/scope/aud/exp）、审计哈希链与删除合规（23/23 检查通过）；结果见课程 README。
-- **Demo：framework-compare** —— 已完成：同一 BM25 下自写契约 vs LangChain vs LlamaIndex 的依赖、延迟与代码量对比。
+- **Demo：framework-compare** —— 已完成：同一 BM25 下自写契约 vs LangChain vs LlamaIndex vs Haystack vs DSPy 的依赖、延迟与代码量对比；DSPy 用 DummyLM 验证 Signature/Module/RetrieverModel 契约。
 - **Demo：beir-bm25** —— 已完成：BEIR SciFact 真实数据，5,183 docs / 300 test queries；BM25/Dense/Hybrid nDCG@10 0.6602 / 0.7062 / 0.7200，BM25F+RM3 0.6728，Learned rerank 0.7315，LambdaMART 0.7485 / 候选深度 100 时 0.7566 / +MiniLM depth-20 0.7528、depth-100 0.7562；Neural CE BGE 0.7212 / MiniLM 0.7047；qwen3 listwise rerank 未提升（40 条子集）。
-- **核心课程 01–12 已完成**。后续按 P1/P2 选做：官方 MTEB 任务、更大规模人类校准、更多框架（Haystack/DSPy）、分布式部署、长期记忆、真实视觉 RAG。
+- **核心课程 01–12 已完成**。后续按 P1/P2 选做：官方 MTEB 任务、更大规模人类校准、更多框架（RAGFlow/Dify、DSPy 真实优化器）、分布式部署、长期记忆、真实视觉 RAG。
