@@ -9,6 +9,7 @@
 | ---- | -------- | -------- | -------- |
 | Naive RAG（2020） | BM25 / DPR / RAG / RETRO / FiD | 知识截止、幻觉 | Course 02 |
 | Advanced RAG（2023–24） | Multi-Query、HyDE、混合检索、重排、Self-RAG、CRAG | 查询表达差、一次检索不够、检索质量不可控 | Lesson 01 起 |
+| Embedding-free 分支（2026） | SAG2：BM25 + JEV 决策模型 + 词项扩展 | 降低索引成本、查询时筛选多跳证据 | Lesson 08 |
 | GraphRAG（2024–25） | 知识图谱、社区摘要、LightRAG、HippoRAG | 多跳、全局性、关系型问题 | Lesson 02 |
 | Ontology / AutoRAG / Agentic（2024–26） | 本体约束、Adaptive-RAG、AutoRAG、Agentic RAG | 歧义与结构约束、人工调参、自主检索 | Lesson 03–05 |
 | LLM Wiki / 知识编译（2025–26） | LLM 生成维护的结构化 wiki、DeepWiki | 读时检索的碎片化与延迟 | Lesson 06 |
@@ -49,6 +50,7 @@ uv sync
 | 04 | `04_autorag.py` | AutoRAG：自动搜索分块 / 检索器 / RRF 配置（含 dev/test） | ✅ 可运行 |
 | 05 | `05_agentic_rag.py` | Agentic RAG：混合检索 + 本体关系工具，自主多轮调用 | ✅ 可运行 |
 | 06 | `06_llm_wiki.py` | LLM Wiki：把语料编译成结构化知识页并基于 wiki 回答 | ✅ 可运行 |
+| 08 | `08_sag2_lite.py` | SAG2-lite：BM25 + 本地证据评分 + 词项扩展（无嵌入分支） | ✅ 可运行 |
 | 07 | `07_timeline.md` | 演进时间线复盘与选型决策表 | ✅ 已完成 |
 
 ## 每课要搞懂的问题
@@ -61,3 +63,4 @@ uv sync
 5. **Agentic RAG**：模型自主选择检索工具，和固定流程相比多了什么、贵在哪里？
 6. **LLM Wiki**：写时编译和读时检索，各自的成本与适用场景是什么？
 7. **时间线**：面对新方法，如何判断它解决了哪一代的瓶颈？
+8. **SAG2-lite**：为什么证据判断可以放在查询时？词项扩展弥补了词法检索的什么短板？

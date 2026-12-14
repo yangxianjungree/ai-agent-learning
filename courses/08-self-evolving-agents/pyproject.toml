@@ -1,0 +1,10 @@
+[project]
+name = "course-08-self-evolving-agents"
+version = "0.1.0"
+description = "自进化 Agent 与 RSI：版本化产物、harness 变异、本体演化、评测门禁"
+requires-python = ">=3.14"
+dependencies = [
+    "openai>=1.60",
+    "python-dotenv>=1.0",
+    "numpy>=2.0",
+]
