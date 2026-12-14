@@ -140,7 +140,7 @@ flowchart TB
 | P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 | 🟡 对话记忆/抽取压缩/长期记忆/长上下文对比/MemGPT-lite core+archival+冲突更新（10，5 题正确率 100% vs 全历史 80%，上下文 137 vs 218 字符）；Letta/Mem0/Zep、LLMLingua 待补 |
 | P1 | 向量库、索引算法、GPU 服务 | 从本地 demo 走向生产 | 🟡 IVF/PQ/HNSW/FAISS 完成（09）；GPU 服务/向量库运维待补 |
 | P1 | 代码 RAG、SQL/表格 RAG、RAFT | 领域落地的高频需求 | 🟡 代码/表格/多模态 Capstone + RAFT 风格 SFT 数据构造/干扰 prompt 实验（11，答案 100%，引用正确 6/8）；实际 RAFT LoRA 微调/真实视觉模型待补 |
-| P2 | LightRAG/HippoRAG/Neo4j、合成数据、主动学习 | 更复杂的图与数据飞轮 | 🟡 HippoRAG-lite/LightRAG-lite 完成（03，5 条多跳：Dense 100%/MRR 0.672，Hippo 90%/0.594，Light 90%/0.622）；Neo4j、合成数据、主动学习待补 |
+| P2 | LightRAG/HippoRAG/Neo4j、合成数据、主动学习 | 更复杂的图与数据飞轮 | 🟡 HippoRAG-lite/LightRAG-lite 完成（03，5 条多跳：Dense 100%/MRR 0.672，Hippo 90%/0.594，Light 90%/0.622）；合成查询（05 113 条）、RAFT SFT 数据（11 16 条）已做；Neo4j、主动学习待补 |
 | P2 | LLM 自动提出变异、自动改 harness | 更激进的 RSI，风险也更高 | 🟡 LLM 提案 + policy/评测门禁 demo 完成（08）；自动改 harness/代码、评测器演化待补 |
 
 > 这张地图是活文档：新增课程或分支时，同步更新对应的层、课程编号和缺口优先级。
