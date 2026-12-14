@@ -45,6 +45,7 @@ uv sync
 | 09 | `09_security_hardening.py` | 安全加固：检索投毒、PII 脱敏、删除合规 |
 | 10 | `10_query_expansion.py` | 查询扩展：step-back 与 RAG-Fusion |
 | 11 | `11_ircot_flare.py` | 主动检索：IRCoT 与 FLARE-lite |
+| 12 | `12_long_term_memory.py` | 长期记忆：用户隔离、召回、删除 |
 
 ## 已验证的结果
 
@@ -228,6 +229,23 @@ ACL 必须在检索前过滤，不能先召回再在 prompt 里删。
 - 主动检索不是万能：子问题/检索词质量决定收益，迭代还可能引入漂移；
 - 生产要限制轮次、去重、缓存子问题，并与单次检索做成本对比。
 
+### Lesson 12：长期记忆
+
+3 条历史消息 + 3 条追问：
+
+| 策略 | 答案正确率 | 平均上下文字符 | 平均记忆条数 |
+| ---- | ---------- | -------------- | ------------ |
+| No memory | 0% | 0.0 | 0.0 |
+| Full history | 100% | 77.0 | 3.0 |
+| Long-term memory | 100% | **54.3** | **2.0** |
+
+结论：
+
+- 长期记忆用向量召回 top-2，正确率与全历史持平，上下文减少约 29%；
+- 全历史在短对话里最简单可靠，但 token 随轮次线性增长；
+- 用户隔离验证：user-a 搜不到 user-b 记忆；
+- 删除验证：删除 user-a 后召回为空，user-b 不受影响。
+
 ## 运行
 
 ```bash
@@ -242,6 +260,7 @@ uv run python 08_adaptive_rag.py
 uv run python 09_security_hardening.py
 uv run python 10_query_expansion.py
 uv run python 11_ircot_flare.py
+uv run python 12_long_term_memory.py
 ```
 
 02 的查询分解结果会缓存到 `workspace/lesson02/`（已 gitignore）。
@@ -261,6 +280,7 @@ uv run python 11_ircot_flare.py
 | 09 安全加固 | ✅ 可运行 |
 | 10 查询扩展 | ✅ 可运行 |
 | 11 IRCoT/FLARE | ✅ 可运行 |
+| 12 长期记忆 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -274,4 +294,5 @@ uv run python 11_ircot_flare.py
 8. **安全加固**：投毒、PII、删除合规分别怎么做？
 9. **查询扩展**：step-back 和 RAG-Fusion 分别适合什么场景？为什么变体太像会伤效果？
 10. **主动检索**：IRCoT 和 FLARE 什么时候有用？为什么迭代会漂移？
-11. **可靠性**：超时、重试、熔断、降级、回滚怎么组合？
+11. **长期记忆**：记忆怎么抽取、召回、隔离和删除？成本怎么省？
+12. **可靠性**：超时、重试、熔断、降级、回滚怎么组合？
