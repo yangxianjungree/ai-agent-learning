@@ -17,6 +17,130 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 | 07 | [courses/07-incremental-rag](courses/07-incremental-rag/) | 增量索引与知识更新：变更检测 → 增量构建 → CRUD 测试 → 蓝绿切换 → 代码符号 | 5/5 课可运行 | 复用 qwen3-embedding:0.6b |
 | 08 | [courses/08-self-evolving-agents](courses/08-self-evolving-agents/) | 自进化 Agent 与 RSI：版本化产物 → harness 变异 → 本体演化 → 评测门禁与回滚 | 4/4 课可运行 | 复用 qwen3-embedding:0.6b |
 
+## RAG 全栈地图
+
+这张图把「工程分层」和「演进路线」放在一起：纵向是 RAG 全栈，横向是不同阶段的代表方法；课程编号标在对应层上。
+
+如果本地 Markdown 预览不渲染 Mermaid，可以看下面这张纯文本版本：
+
+```text
+数据层
+  文档 / 代码 / 表格 / 图片
+  → 解析 · 清洗 · 去重 → 分块 · 元数据 · 版本
+        ↓
+检索层（Course 02–03）
+  索引 BM25 / Dense / Hybrid
+  → 查询理解 rewrite / HyDE / route
+  → 排序 rerank / MMR / filter
+        ↓
+生成层（Course 01–02）
+  上下文组装 / 压缩 → LLM 生成 · 引用 · 拒答
+        ↓
+系统层（Course 05–08）
+  评测 → 生产 → 更新 → 自进化 / RSI
+
+分支：图 / 本体（03）· Agentic / MCP（01/03/04）· LLM Wiki（03）
+```
+
+GitHub 会渲染下面的 Mermaid 版本：
+
+```mermaid
+flowchart TB
+    subgraph 数据层
+        A["文档 / 代码 / 表格 / 图片"]
+        B["解析 · 清洗 · 去重"]
+        C["分块 · 元数据 · 版本"]
+        A --> B --> C
+    end
+
+    subgraph 检索层
+        D["索引<br/>BM25 / Dense / Hybrid<br/>Course 02"]
+        E["查询理解<br/>rewrite · HyDE · route<br/>Course 02–03"]
+        F["排序<br/>rerank · MMR · filter<br/>Course 02–03"]
+        C --> D --> E --> F
+    end
+
+    subgraph 生成层
+        G["上下文组装 / 压缩"]
+        H["LLM 生成 · 引用 · 拒答<br/>Course 01–02"]
+        F --> G --> H
+    end
+
+    subgraph 系统层
+        I["评测<br/>hit@k · judge · RAGAS<br/>Course 05"]
+        J["生产<br/>trace · cost · gate<br/>Course 06"]
+        K["更新<br/>增量 · 版本 · 蓝绿<br/>Course 07"]
+        L["自进化<br/>harness · ontology · RSI<br/>Course 08"]
+        H --> I --> J --> K --> L
+    end
+
+    subgraph 分支
+        M["图 / 本体<br/>GraphRAG · Ontology<br/>Course 03"]
+        N["Agentic<br/>plan · tools · MCP<br/>Course 01 / 03 / 04"]
+        O["LLM Wiki<br/>知识编译<br/>Course 03"]
+    end
+
+    D -.-> M
+    E -.-> N
+    K -.-> O
+```
+
+### 演进时间线
+
+| 阶段 | 代表方法 | 我们的覆盖 |
+| ---- | -------- | ---------- |
+| 经典 IR（1990s–） | TF-IDF、BM25、倒排索引、nDCG/MRR | Course 02 |
+| Neural IR（2019–21） | DPR、FiD、REALM/Atlas、RETRO | Course 03 时间线 |
+| Naive RAG（2020） | RAG（Lewis et al.）、检索 + 生成 | Course 02 |
+| Advanced RAG（2023–24） | query rewrite、HyDE、Multi-Query、hybrid、rerank、Contextual Retrieval、Self-RAG/CRAG/FLARE/IRCoT | Course 02/03（部分为概念） |
+| Graph / 结构化（2024–25） | GraphRAG、LightRAG、HippoRAG、RAPTOR、Ontology | Course 03 |
+| Agentic / Auto（2024–26） | Agentic RAG、Adaptive-RAG、AutoRAG、MCP、planner/supervisor | Course 03/04 |
+| 编译 / 记忆（2025–26） | LLM Wiki、长上下文、MemGPT/Letta、context engineering | Course 03/04/07 |
+| 决策模型检索（2026） | SAG2：BM25 + JEV 决策模型 | Course 03 Lesson 08（本地近似） |
+| 自进化（2026） | RSI-Env、Self-Evolving Harness、MetaRSI、CoRSI | Course 08 |
+| 评测 / 生产（贯穿） | BEIR/MTEB/KILT、RAGAS、tracing、增量索引 | Course 05/06/07 |
+
+### 全栈矩阵
+
+| 层 | 关键问题 | 代表方法 | 已覆盖 | 缺口 / 候选 |
+| -- | -------- | -------- | ------ | ------------ |
+| 数据接入 | 文档怎么进来？ | PDF/OCR/表格/图片、Docling、MinerU、Marker、Unstructured | Markdown 语料 | **P0**：版面解析、表格、扫描件、图片 |
+| 分块与元数据 | 怎么切？ | 语义分块、Late Chunking、Contextual Retrieval、Parent-child、RAPTOR | 标题分块 / 固定窗口 | **P0**：Contextual、RAPTOR、parent-child |
+| 索引与检索模型 | 怎么找？ | BM25、Dense、Hybrid、SPLADE、ColBERT、ColPali、HNSW/IVF/PQ | BM25 / Dense / Hybrid + RRF | **P0**：学习稀疏、后期交互、视觉检索、索引算法 |
+| 查询理解 | 问得清楚吗？ | Multi-Query、HyDE、查询分解、step-back、Adaptive-RAG、RAG-Fusion | Multi-Query / HyDE | **P0**：分解、路由、对话式改写 |
+| 排序与上下文 | 怎么排、怎么放？ | cross-encoder、LLM rerank、MMR、metadata filter、self-query、压缩 | LLM rerank | **P0**：cross-encoder、MMR、self-query、压缩 |
+| 生成与归因 | 怎么答？ | grounded generation、citation、abstention、CoVe、RAFT | 引用、LLM judge | P1：归因、拒答、CoVe、RAFT |
+| 图 / 本体 / 层级 | 关系型知识 | GraphRAG、LightRAG、HippoRAG、RAPTOR、Ontology、Neo4j | GraphRAG mini、Ontology/严格本体 | P1：RAPTOR、LightRAG/HippoRAG、图数据库、增量图 |
+| Agentic / 工具 | 自主检索与工具 | ReAct、Agentic RAG、Self-RAG、CRAG、FLARE、IRCoT、MCP | Agent loop、Agentic RAG、MCP、planner/supervisor | **P0**：Self-RAG/CRAG/Adaptive、工具检索、并行编排 |
+| 记忆 / 长上下文 | 记住还是放下？ | MemGPT/Letta、Mem0/Zep、LLMLingua、长上下文、context engineering | 截断/摘要、LLM Wiki | P0/P1：记忆、压缩、长上下文对比 |
+| 评测 | 好不好？ | hit@k/MRR/nDCG、BEIR/MTEB/KILT、RAGAS/TruLens/DeepEval、CRUD-RAG/FRAMES/MultiHop-RAG | 自建检索/答案/judge/回归 | **P0**：标准基准、在线 A/B、人工校准 |
+| 生产 / 可观测 | 能上线吗？ | trace、cost、gate、FastAPI、限流、缓存、GPU 批处理 | trace/cost/regression/FastAPI | P1：向量库运维、批处理、缓存、多租户 |
+| 更新 / 版本化 | 数据变了怎么办？ | incremental indexing、upsert/delete、blue-green、CRUD tests、lineage | Course 07 全部 | P1：图/本体增量、权限与删除合规 |
+| 自进化 / RSI | 系统能改自己吗？ | RSI-Env、Self-Evolving Harness、MetaRSI、CoRSI | 版本化产物、harness 变异、本体演化、RSI loop | P2：LLM 自动提案、自动改 harness、评测器演化 |
+| 安全 / 权限 | 可信吗？ | 间接提示注入、RAG poisoning、ACL、多租户、PII、删除合规 | 生产检查清单 | **P0**：攻击 demo、ACL 检索、删除合规 |
+| 多模态 / 领域 | 非文本场景 | PDF/图表/图片/视频/音频、代码 RAG、SQL/表格 RAG | 代码符号级更新 | P0/P1：视觉文档、表格、代码、SQL |
+| 框架 / 生态 | 用什么工具？ | LangChain、LlamaIndex、Haystack、DSPy、RAGFlow、Dify | 刻意手写，不用框架 | P1：框架对比（不重写机制） |
+
+### 候选扩展优先级
+
+| 优先级 | 方向 | 为什么 |
+| ------ | ---- | ------ |
+| P0 | 文档解析 + 表格/多模态 | 真实 RAG 的第一道坎，Markdown 语料掩盖了它 |
+| P0 | Contextual Retrieval、RAPTOR、parent-child | 对召回的提升往往比换 embedding 更直接 |
+| P0 | cross-encoder rerank、MMR、self-query | 排序与过滤是精度的关键 |
+| P0 | 查询分解、Adaptive-RAG 路由 | 多跳与混合难度查询的基础 |
+| P0 | Self-RAG、CRAG、Adaptive-RAG | 让检索知进退，减少无效检索 |
+| P0 | RAG 安全：间接注入、投毒、ACL | 上线前必须处理 |
+| P0 | 标准评测：BEIR/MTEB/RAGAS + 在线 A/B | 从“自建指标”走向可横向比较 |
+| P1 | SPLADE、ColBERT、ColPali | 检索模型与多模态检索的进阶路线 |
+| P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 |
+| P1 | 向量库、索引算法、GPU 服务 | 从本地 demo 走向生产 |
+| P1 | 代码 RAG、SQL/表格 RAG、RAFT | 领域落地的高频需求 |
+| P2 | LightRAG/HippoRAG/Neo4j、合成数据、主动学习 | 更复杂的图与数据飞轮 |
+| P2 | LLM 自动提出变异、自动改 harness | 更激进的 RSI，风险也更高 |
+
+> 这张地图是活文档：新增课程或分支时，同步更新对应的层、课程编号和缺口优先级。
+
 ## Demo（demos/）
 
 独立实验与测试 demo。
@@ -31,9 +155,10 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 
 ## Roadmap
 
-- **Course 03：RAG 演进史** —— 已完成 8 课：Advanced RAG、GraphRAG、Ontology、严格本体（domain/range + is_a 推理）、AutoRAG、Agentic RAG、LLM Wiki、演进时间线与选型决策表。
+- **Course 03：RAG 演进史** —— 已完成 9 课：Advanced RAG、GraphRAG、Ontology、严格本体（domain/range + is_a 推理）、AutoRAG、Agentic RAG、LLM Wiki、SAG2-lite、演进时间线与选型决策表。
 - **Course 04：MCP 与多 Agent** —— 已完成：手写 MCP 子集（tools/resources/prompts）、planner-executor、supervisor-reviewer，以及多 Agent 成本笔记。
 - **Course 05：评测与对比** —— 已完成：检索指标、答案评测、LLM 评审可靠性、单 Agent vs 多 Agent 对比、评测设计指南。
 - **Course 06：生产化与可观测性** —— 已完成：trace/span、成本延迟面板、回归门禁、故障注入、FastAPI 服务与生产检查清单。
 - **Course 07：增量索引与知识更新** —— 已完成：content_hash 变更检测、增量建索引、CRUD/回归测试、蓝绿切换与缓存失效、代码符号级更新。
 - **Course 08：自进化 Agent 与 RSI** —— 已完成：版本化产物、harness 变异与评测门禁、本体演化与迁移、policy 隔离与回滚。
+- **下一阶段**：按上面的「候选扩展优先级」从 P0 方向选择，先补地图再决定是否新增 Course 09/10。
