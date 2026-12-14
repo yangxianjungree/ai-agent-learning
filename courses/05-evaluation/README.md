@@ -41,6 +41,7 @@ uv sync
 | 07 | `07_ragas_style_eval.py` | RAGAS 风格：context P/R、faithfulness、relevance |
 | 08 | `08_online_ab.py` | 在线 A/B：CI、p 值、护栏、SRM、样本量、偷看 |
 | 09 | `09_large_scale_eval.py` | 合成大规模评测：113 条查询、bootstrap CI、配对显著性 |
+| 10 | `10_judge_calibration.py` | LLM judge 人工校准：一致率、kappa、阈值、ECE |
 
 ## 已验证的结果
 
@@ -161,6 +162,26 @@ Dense 100%/0.966，Hybrid 96.6%/0.937。
 结论：合成集能显著收窄置信区间、做显著性检验，
 但不能替代人工 qrels；绝对分数不能和原始 gold 直接比较。
 
+### Lesson 10：LLM 评审人工校准
+
+14 条人工标注（8 PASS / 6 FAIL）vs qwen3 评审：
+
+| 指标 | 值 |
+| ---- | -- |
+| 准确率 | 92.9% |
+| Precision(PASS) | 88.9% |
+| Recall(PASS) | 100% |
+| F1 | 0.941 |
+| Cohen's kappa | 0.851 |
+| 混淆矩阵 | TP=8, FP=1, FN=0, TN=5 |
+| Brier score | 0.089 |
+| ECE | 0.157 |
+
+- 1 条分歧：否定句“微调**不适合**注入大量事实知识”被评审误读成肯定，判了 PASS(4)；
+- 阈值 3/4/5 的准确率都是 92.9%，kappa 0.851/0.851/0.857；
+- 高置信区间准确率 100%，中置信区间校准较差（ECE 0.157）；
+- 小样本 kappa 置信区间很宽，生产至少要 100+ 条并双人标注。
+
 ## 运行
 
 ```bash
@@ -173,6 +194,7 @@ uv run python 06_standard_retrieval_eval.py
 uv run python 07_ragas_style_eval.py
 uv run python 08_online_ab.py
 uv run python 09_large_scale_eval.py
+uv run python 10_judge_calibration.py
 ```
 
 Lesson 06 会把迷你 BEIR 与 run 文件写到 `workspace/lesson06/`（已 gitignore）。
@@ -190,6 +212,7 @@ Lesson 06 会把迷你 BEIR 与 run 文件写到 `workspace/lesson06/`（已 git
 | 07 RAGAS 风格评测 | ✅ 可运行 |
 | 08 在线 A/B | ✅ 可运行 |
 | 09 大规模合成评测 | ✅ 可运行 |
+| 10 评审人工校准 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -202,4 +225,5 @@ Lesson 06 会把迷你 BEIR 与 run 文件写到 `workspace/lesson06/`（已 git
    faithfulness 与 answer relevance 有什么区别？
 7. **在线 A/B**：统计显著为什么不一定能上线？护栏、SRM、偷看分别是什么坑？
 8. **合成评测**：113 条合成查询能解决小样本问题吗？词面泄漏怎么诊断？
-9. **评测设计**：如何避免在评测集上过拟合？回归门禁应该拦什么？
+9. **评审校准**：一致率、kappa、阈值和 ECE 分别说明什么？
+10. **评测设计**：如何避免在评测集上过拟合？回归门禁应该拦什么？
