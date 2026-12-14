@@ -22,6 +22,7 @@
 | 03 | `03_ontology_evolution.py` | 本体演化：schema v1→v2、迁移、重验证 |
 | 04 | `04_rsi_loop.py` | 最小 RSI 循环：policy + 评测 + 血缘 + 回滚 |
 | 05 | `05_guardrails.md` | 自进化 Agent 的安全边界与落地清单 |
+| 06 | `06_llm_mutation.py` | LLM 自动提出 harness 变异：policy + 评测门禁 + 血缘 |
 
 公共模块：
 
@@ -37,8 +38,9 @@ brew services start ollama
 uv sync
 ```
 
-- Embedding：`qwen3-embedding:0.6b`（本课程主要用检索评测）
-- 不调用生成模型；所有实验可重复
+- Embedding：`qwen3-embedding:0.6b`（检索评测）
+- 生成：`qwen3:8b`（Lesson 06 LLM 自动提案）
+- Lesson 01–04 不调用生成模型；所有实验可重复
 
 ## 运行
 
@@ -48,6 +50,7 @@ uv run python 01_artifact_store.py
 uv run python 02_harness_mutation.py
 uv run python 03_ontology_evolution.py
 uv run python 04_rsi_loop.py
+uv run python 06_llm_mutation.py
 ```
 
 每个 lesson 在 `workspace/` 下独立重建，`workspace/` 已 gitignore。
@@ -61,6 +64,26 @@ uv run python 04_rsi_loop.py
 | 03 本体演化 | ✅ 可运行 |
 | 04 RSI 循环 | ✅ 可运行 |
 | 05 安全边界 | ✅ 已完成 |
+| 06 LLM 自动变异 | ✅ 可运行 |
+
+## 已验证的结果：Lesson 06 LLM 自动变异
+
+baseline：`retriever=bm25, top_k=4`，hit@1 62.5%、hit@4 87.5%、MRR 0.756。
+
+qwen3:8b 提出 4 个候选，经 `validate_proposal` 白名单校验后逐个评测：
+
+| 候选 | 配置 | hit@4 | MRR | 结果 |
+| ---- | ---- | ----- | --- | ---- |
+| 1 | hybrid, top_k=6, rrf=[0.5,0.5] | 87.5% | 0.744 | 拒绝 |
+| 2 | dense, top_k=6 | 93.8% | **0.773** | **接受** |
+| 3 | bm25, top_k=8 | 87.5% | 0.756 | 拒绝 |
+| 4 | hybrid, top_k=6, rrf=[0.7,0.3] | 93.8% | 0.768 | 拒绝 |
+
+- 接受版本 `harness-04845eff37`，父版本为 baseline；可随时回滚。
+- 拒绝/违规提案同样写入审计记录（`harness-rejected`）。
+- LLM 只能“提案”，不能改评测器、评测集或当前版本；门禁是固定 MRR 阈值。
+- 注意：这 4 个候选都合法，未出现“改考题”类注入；即便出现也会被 policy 拦截。
+- LLM 提案质量有限，且单次评测没有置信区间，只适合作为候选生成器。
 
 ## 每课要搞懂的问题
 
@@ -69,3 +92,5 @@ uv run python 04_rsi_loop.py
 3. **本体演化**：schema 变严后旧数据怎么办？迁移策略为什么要版本化？
 4. **RSI 循环**：为什么评估器必须隔离？如何防止系统改考题？
 5. **边界**：什么情况下才值得让系统自我修改，而不是人工改？
+6. **LLM 自动变异**：LLM 提案为什么必须过 policy 和固定评测？
+   接受记录里为什么要保存父版本、指标和来源？

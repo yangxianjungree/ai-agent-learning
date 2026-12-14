@@ -15,7 +15,7 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 | 05 | [courses/05-evaluation](courses/05-evaluation/) | 评测与对比：检索指标 → 答案评测 → 评审可靠性 → 多 Agent 对比 → BEIR/RAGAS → 在线 A/B → 合成大规模评测 → judge 人工校准 | 9/9 课可运行 + 指南 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 06 | [courses/06-production](courses/06-production/) | 生产化与可观测性：追踪 → 成本/延迟 → 回归门禁 → 故障注入 → HTTP 服务 | 5/5 课可运行 | 复用 qwen3:8b + FastAPI |
 | 07 | [courses/07-incremental-rag](courses/07-incremental-rag/) | 增量索引与知识更新：变更检测 → 增量构建 → CRUD 测试 → 蓝绿切换 → 代码符号 | 5/5 课可运行 | 复用 qwen3-embedding:0.6b |
-| 08 | [courses/08-self-evolving-agents](courses/08-self-evolving-agents/) | 自进化 Agent 与 RSI：版本化产物 → harness 变异 → 本体演化 → 评测门禁与回滚 | 4/4 课可运行 | 复用 qwen3-embedding:0.6b |
+| 08 | [courses/08-self-evolving-agents](courses/08-self-evolving-agents/) | 自进化 Agent 与 RSI：版本化产物 → harness 变异 → 本体演化 → LLM 提案变异 → 评测门禁与回滚 | 5/5 课可运行 + 守则 | 复用 qwen3-embedding:0.6b / qwen3:8b |
 | 09 | [courses/09-rag-retrieval-quality](courses/09-rag-retrieval-quality/) | RAG 数据与检索质量：PDF/表格解析 → 进阶分块 → RAPTOR → 重排/MMR → 稀疏/后期交互 → 向量索引 → FAISS HNSW | 7/7 课可运行 + 视觉检索笔记 | PDF 工具 + qwen3 模型 + numpy + faiss-cpu |
 | 10 | [courses/10-adaptive-rag-reliability](courses/10-adaptive-rag-reliability/) | 自适应 RAG 与安全：查询路由 → 分解 → Self-RAG/CRAG → 对话记忆 → 上下文压缩 → 注入/ACL → Adaptive-RAG → 投毒/PII/删除 → step-back/RAG-Fusion → IRCoT/FLARE → 长期记忆 → 长上下文 | 12/12 课可运行 + 清单 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 11 | [courses/11-domain-rag-capstone](courses/11-domain-rag-capstone/) | 领域 RAG 与 Capstone：代码符号 → 表格 SQL → 多模态 caption/OCR → 管道契约 → 多源助手 | 5/5 课可运行 + 框架笔记 | 复用 qwen3:8b + qwen3-embedding:0.6b + sqlite3 |
@@ -120,7 +120,7 @@ flowchart TB
 | 评测 | 好不好？ | hit@k/MRR/nDCG、BEIR/MTEB/KILT、RAGAS/TruLens/DeepEval、CRUD-RAG/FRAMES/MultiHop-RAG | 自建检索/答案/judge/回归、BEIR 风格、RAGAS 风格、在线 A/B、113 条合成评测 + bootstrap、judge 人工校准/kappa/ECE（05）、真实 BEIR SciFact BM25/Dense/Hybrid 0.6602/0.7062/0.7200、BM25F+RM3 0.6728、Learned rerank 0.7315、LambdaMART 0.7485 / depth-100 0.7566 / +MiniLM depth-20 0.7528、depth-100 0.7562、Neural CE BGE 0.7212 / MiniLM 0.7047、LLM rerank 无增益（demo） | P0：MTEB；P1：更大规模人工校准、TruLens/DeepEval |
 | 生产 / 可观测 | 能上线吗？ | trace、cost、gate、FastAPI、限流、缓存、GPU 批处理 | trace/cost/regression/FastAPI、多源服务/ACL/缓存/限流（12） | P1：向量库运维、GPU 批处理、分布式 trace/多租户 |
 | 更新 / 版本化 | 数据变了怎么办？ | incremental indexing、upsert/delete、blue-green、CRUD tests、lineage | Course 07 全部 | P1：图/本体增量、权限与删除合规 |
-| 自进化 / RSI | 系统能改自己吗？ | RSI-Env、Self-Evolving Harness、MetaRSI、CoRSI | 版本化产物、harness 变异、本体演化、RSI loop | P2：LLM 自动提案、自动改 harness、评测器演化 |
+| 自进化 / RSI | 系统能改自己吗？ | RSI-Env、Self-Evolving Harness、MetaRSI、CoRSI | 版本化产物、harness 变异、本体演化、RSI loop、LLM 自动提案 + 评测门禁（08） | P2：自动改 harness/代码、评测器演化 |
 | 安全 / 权限 | 可信吗？ | 间接提示注入、RAG poisoning、ACL、多租户、PII、删除合规 | 生产检查清单、注入/ACL/投毒/PII/删除（10）、服务级 Token 认证/ACL/限流（12） | P1：JWT/OIDC、完整合规审计 |
 | 多模态 / 领域 | 非文本场景 | PDF/图表/图片/视频/音频、代码 RAG、SQL/表格 RAG | 代码符号级更新、PDF/表格（09）、ColPali 笔记、代码/表格/caption-OCR/Capstone（11） | P1：真实 OCR/VLM、SQL 多表、代码调用图、RAFT |
 | 框架 / 生态 | 用什么工具？ | LangChain、LlamaIndex、Haystack、DSPy、RAGFlow、Dify | 刻意手写、最小契约、框架笔记（11）、LangChain/LlamaIndex 实测（demo） | P1：Haystack/DSPy 等更多框架 |
@@ -141,7 +141,7 @@ flowchart TB
 | P1 | 向量库、索引算法、GPU 服务 | 从本地 demo 走向生产 | 🟡 IVF/PQ/HNSW/FAISS 完成（09）；GPU 服务/向量库运维待补 |
 | P1 | 代码 RAG、SQL/表格 RAG、RAFT | 领域落地的高频需求 | 🟡 代码/表格/多模态 Capstone 完成（11）；RAFT/真实视觉模型待补 |
 | P2 | LightRAG/HippoRAG/Neo4j、合成数据、主动学习 | 更复杂的图与数据飞轮 | ⬜ 待做（P2） |
-| P2 | LLM 自动提出变异、自动改 harness | 更激进的 RSI，风险也更高 | ⬜ 待做（P2） |
+| P2 | LLM 自动提出变异、自动改 harness | 更激进的 RSI，风险也更高 | 🟡 LLM 提案 + policy/评测门禁 demo 完成（08）；自动改 harness/代码、评测器演化待补 |
 
 > 这张地图是活文档：新增课程或分支时，同步更新对应的层、课程编号和缺口优先级。
 
@@ -165,7 +165,7 @@ flowchart TB
 - **Course 05：评测与对比** —— 已完成 9 个代码课 + 指南：检索指标、答案评测、评审可靠性、单/多 Agent 对比、BEIR 风格 qrels/run、RAGAS 风格 context P/R/faithfulness、在线 A/B、113 条合成评测与 bootstrap 显著性、LLM judge 人工校准（kappa/ECE）；结果见课程 README。
 - **Course 06：生产化与可观测性** —— 已完成：trace/span、成本延迟面板、回归门禁、故障注入、FastAPI 服务与生产检查清单。
 - **Course 07：增量索引与知识更新** —— 已完成：content_hash 变更检测、增量建索引、CRUD/回归测试、蓝绿切换与缓存失效、代码符号级更新。
-- **Course 08：自进化 Agent 与 RSI** —— 已完成：版本化产物、harness 变异与评测门禁、本体演化与迁移、policy 隔离与回滚。
+- **Course 08：自进化 Agent 与 RSI** —— 已完成：版本化产物、harness 变异与评测门禁、本体演化与迁移、policy 隔离与回滚、LLM 自动提出 harness 变异（qwen3 提案，4 个候选中 dense top_k=6 以 MRR 0.773 胜出并被接受）；结果见课程 README。
 - **Course 09：RAG 数据与检索质量** —— 已完成 7 课 + ColPali 笔记：PDF/表格解析、Parent-child/Contextual、RAPTOR、LLM rerank/MMR/self-query、SPLADE-lite/句级 MaxSim、IVF/PQ、FAISS Flat/IVF/PQ/HNSW；结果见课程 README。
 - **Course 10：自适应 RAG、可靠性与安全** —— 已完成 12 课 + 清单：查询路由、查询分解、Self-RAG/CRAG、对话记忆、上下文压缩、间接注入与 ACL、Adaptive-RAG 复杂度分类、投毒/PII/删除合规、step-back/RAG-Fusion、IRCoT/FLARE-lite、长期记忆、长上下文对比；结果见课程 README。
 - **Course 11：领域 RAG 与 Capstone** —— 已完成 5 课 + 框架笔记：代码 AST 符号检索、表格 text-to-SQL、多模态 caption/OCR、管道契约、多源 Capstone；结果见课程 README。
