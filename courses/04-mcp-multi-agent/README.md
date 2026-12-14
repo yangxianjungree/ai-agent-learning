@@ -33,6 +33,7 @@
 | 03 | `03_planner_executor.py` | 规划者-执行者多 Agent，工具来自 MCP |
 | 04 | `04_supervisor_reviewer.py` | 主管-研究员-写手-评审，评审触发修订 |
 | 05 | `05_cost_notes.md` | 多 Agent 的成本与适用场景 |
+| 06 | `06_tool_retrieval_parallel.py` | 工具检索（BM25）与并行 DAG 编排 |
 
 公共代码：
 
@@ -59,7 +60,38 @@ uv run python 01_tools_agent.py
 uv run python 02_resources_prompts_agent.py
 uv run python 03_planner_executor.py
 uv run python 04_supervisor_reviewer.py
+uv run python 06_tool_retrieval_parallel.py
 ```
+
+## 已验证的结果：Lesson 06
+
+**工具检索**：28 个工具目录、10 条请求
+
+- BM25 hit@1：9/10（90%）；hit@3：10/10（100%）
+- 唯一 top-1 失误：`给同事发一封邮件说明会议改期` 把 `book_meeting_room` 排第一，
+  `send_email` 排第二（两者都含“会议/邮件”相关词）
+
+**LLM 选工具**（前 6 条查询）：
+
+| 条件 | 选择准确率 | 平均 prompt 字符 |
+| ---- | ---------- | ---------------- |
+| 全部 28 个工具 | 6/6 (100%) | 875 |
+| BM25 检索 top-5 | 6/6 (100%) | 134 |
+
+说明：小工具集上准确率都饱和，检索的价值主要是把 prompt 压到约 15%；
+工具更多/更相似时检索能减少干扰，但也要防止检索漏掉正确工具。
+
+**并行编排**：weather(350ms)、stock(300ms)、docs(250ms) 独立；
+summary 依赖三者(200ms)；email 依赖 summary(150ms)
+
+| 执行方式 | 耗时 |
+| -------- | ---- |
+| 顺序执行 | 1.27s |
+| 按层并行 | 0.71s |
+| 加速比 | 1.78×；结果一致 True |
+
+依赖屏障：summary 必须等三个独立任务完成，email 必须等 summary；
+并行还要加 max_workers、超时、取消、限流、去重与局部失败处理。
 
 ## 课程进度
 
@@ -70,6 +102,7 @@ uv run python 04_supervisor_reviewer.py
 | 03 planner-executor | ✅ 可运行 |
 | 04 supervisor-reviewer | ✅ 可运行 |
 | 05 cost notes | ✅ 已完成 |
+| 06 工具检索/并行编排 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -78,3 +111,5 @@ uv run python 04_supervisor_reviewer.py
 3. **planner-executor**：规划错误如何影响后续步骤？多 Agent 比单 Agent 多花了什么？
 4. **supervisor-reviewer**：评审能发现哪类问题？评审与修订的成本是什么？
 5. **选型**：什么任务值得引入多 Agent？什么任务单 Agent 就够了？
+6. **工具检索/并行**：工具很多时为什么先做检索？并行 DAG 里哪些任务不能并行？
+   并行执行要处理哪些失败、限流与幂等问题？
