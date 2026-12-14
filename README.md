@@ -168,5 +168,5 @@ flowchart TB
 - **Course 09：RAG 数据与检索质量** —— 已完成 6 课 + ColPali 笔记：PDF/表格解析、Parent-child/Contextual、RAPTOR、LLM rerank/MMR/self-query、SPLADE-lite/句级 MaxSim、IVF/PQ；结果见课程 README。
 - **Course 10：自适应 RAG、可靠性与安全** —— 已完成 6 课 + 清单：查询路由、查询分解、Self-RAG/CRAG、对话记忆、上下文压缩、间接注入与 ACL；结果见课程 README。
 - **Course 11：领域 RAG 与 Capstone** —— 已完成 5 课 + 框架笔记：代码 AST 符号检索、表格 text-to-SQL、多模态 caption/OCR、管道契约、多源 Capstone；结果见课程 README。
-- **Course 12：生产化 Capstone** —— 已完成 2 课 + 清单：多源 FastAPI 服务、ACL/缓存/限流、trace/stats、12 条回归门禁；结果见课程 README。
+- **Course 12：生产化 Capstone** —— 已完成 2 课 + 清单：多源 FastAPI 服务、ACL/缓存/限流、trace/stats、11 条回归门禁；结果见课程 README。
 - **核心课程 01–12 已完成**。后续按 P1/P2 选做：公开基准实测、真实框架对比、分布式部署与更多领域数据。

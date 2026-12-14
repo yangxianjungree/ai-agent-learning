@@ -49,7 +49,7 @@ uv sync
 | # | 文件 | 主题 |
 | - | ---- | ---- |
 | 01 | `01_service.py` | FastAPI 多源服务：路由、ACL、缓存、限流、trace |
-| 02 | `02_regression_gate.py` | 12 条回归用例 + 基线对比 + 门禁 |
+| 02 | `02_regression_gate.py` | 11 条回归用例 + 基线对比 + 门禁 |
 | 03 | `03_production_checklist.md` | 生产化检查清单与故障 Runbook |
 
 核心逻辑在 `service_core.py`，HTTP 层只做参数校验和错误映射。
@@ -91,7 +91,7 @@ curl -s localhost:8011/stats
 
 ### 回归门禁
 
-12 条用例：4 类来源 + 拒答 + 注入 + 2 条 ACL + 1 条缓存观察。
+11 条用例：4 类来源共 7 条 + 拒答 1 条 + 注入 1 条 + ACL 2 条。
 
 | 指标 | Baseline（Hybrid/top-6） | Candidate（关闭 Hybrid/top-2） |
 | ---- | ------------------------ | ------------------------------ |
