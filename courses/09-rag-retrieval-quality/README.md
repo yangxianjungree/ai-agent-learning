@@ -21,6 +21,7 @@
 | 05 | `05_sparse_late.py` | SPLADE-lite、句级 MaxSim（轻量实验） | ✅ 可运行 |
 | 06 | `06_vector_index.py` | 暴力检索 vs IVF/PQ，recall/latency/内存 | ✅ 可运行 |
 | 07 | `07_colpali_notes.md` | 视觉文档检索（ColPali）概念与选型 | ✅ 笔记 |
+| 08 | `08_hnsw_faiss.py` | FAISS Flat / IVF / PQ / HNSW 实测 | ✅ 可运行 |
 
 ## 已验证的结果
 
@@ -159,6 +160,29 @@ IVF：nlist=64；PQ：m=16、ksub=256，内存 0.43MB，压缩 22.7×。
   真实数据要结合 recall@k 与端到端任务评测；
 - 绝对值不代表 FAISS/HNSWlib/ScaNN；生产应使用优化实现。
 
+### Lesson 08：FAISS Flat / IVF / PQ / HNSW
+
+同一份 20,000 × 128 数据：
+
+| 方案 | recall@10 | 延迟/查询 | 构建时间 | 索引大小 |
+| ---- | --------- | --------- | -------- | -------- |
+| Flat（暴力） | 100% | 0.144ms | 0.00s | 9.77MB |
+| IVF nprobe=1 | 77.7% | 0.005ms | 0.02s | 9.95MB |
+| IVF nprobe=4 | 92.5% | 0.018ms | 0.02s | 9.95MB |
+| IVF nprobe=8 | 95.5% | 0.025ms | 0.02s | 9.95MB |
+| IVF nprobe=16 | 97.6% | 0.043ms | 0.02s | 9.95MB |
+| PQ m=16 nbits=8 | 85.8% | 0.069ms | 0.91s | **0.43MB** |
+| HNSW efSearch=16 | 99.4% | 0.013ms | 2.59s | 14.96MB |
+| HNSW efSearch=64 | **100%** | 0.046ms | 2.59s | 14.96MB |
+| HNSW efSearch=128 | 100% | 0.089ms | 2.59s | 14.96MB |
+
+结论：
+
+- Flat 精确但 O(N) 扫描；IVF 用 nprobe 换延迟；
+- PQ 内存降 22×，精度损失约 14pp；
+- HNSW 在 efSearch=16 就有 99.4% 召回，延迟 0.013ms，但索引更大、构建更慢；
+- 生产按规模、内存、SLA 和更新频率选索引。
+
 ### Lesson 07：ColPali 笔记
 
 - 机制：页面图像 → ViT patch → 视觉语言模型 → 多向量；
@@ -178,7 +202,7 @@ uv sync
 - 生成：`qwen3:8b`
 - Embedding：`qwen3-embedding:0.6b`
 - PDF：PyMuPDF、pdfplumber、pymupdf4llm、reportlab
-- 数值：numpy
+- 数值：numpy、faiss-cpu
 
 ## 语料
 
@@ -197,6 +221,7 @@ uv run python 03_raptor.py
 uv run python 04_rerank_mmr.py
 uv run python 05_sparse_late.py
 uv run python 06_vector_index.py
+uv run python 08_hnsw_faiss.py
 ```
 
 首次运行 03/05 会多次调用 qwen3 生成摘要/关键词，耗时较长；
@@ -213,6 +238,7 @@ uv run python 06_vector_index.py
 7. **late interaction 不能随便近似**：句级 MaxSim 明显不如整块 dense，
    真正的 ColBERT 需要 token 级训练。
 8. **索引是取舍**：IVF 用 recall 换延迟，PQ 用精度换内存；
+   HNSW 用图结构换更高的 recall-latency，但内存和构建成本更高；
    先明确 SLA，再选 nprobe / 码字数量 / HNSW 参数。
 
 ## 每课要搞懂的问题
@@ -224,4 +250,5 @@ uv run python 06_vector_index.py
 5. **稀疏/后期交互**：SPLADE 与 ColBERT 各在哪个环节做文章？
    为什么本课的句级 MaxSim 近似失败？
 6. **向量索引**：IVF/PQ 用精度换什么？HNSW 适合什么规模？
+   FAISS 的 Flat/IVF/PQ/HNSW 实测差异有多大？
 7. **视觉检索**：ColPali 什么时候值得上？它的存储和延迟代价是什么？
