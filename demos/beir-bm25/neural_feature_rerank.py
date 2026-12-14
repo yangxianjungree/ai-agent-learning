@@ -12,6 +12,7 @@ MiniLM 单独 rerank 会伤 Hybrid，但作为特征可能被模型选择性使�
 """
 
 import json
+import os
 from pathlib import Path
 
 import lightgbm as lgb
@@ -34,10 +35,15 @@ from learned_rerank import FEATURE_NAMES, TOP_K, build_dataset
 
 BASE_DIR = Path(__file__).resolve().parent
 EMBED_PATH = BASE_DIR / "workspace" / "scifact_embeddings.npz"
-SCORE_CACHE = BASE_DIR / "workspace" / "minilm_rerank_scores_depth20.json"
-MODEL_PATH = BASE_DIR / "workspace" / "lambdamart_minilm.txt"
+SCORE_CACHE = (
+    BASE_DIR / "workspace" / f"minilm_rerank_scores_depth{int(os.getenv('DEPTH', '20'))}.json"
+)
+MODEL_PATH = (
+    BASE_DIR / "workspace" / f"lambdamart_minilm_depth{int(os.getenv('DEPTH', '20'))}.txt"
+)
 RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-DEPTH = 20
+DEPTH = int(os.getenv("DEPTH", "20"))
+NINE_FEATURE_Ndcg = {20: 0.7485, 50: 0.7540, 100: 0.7566}
 
 
 def score_candidates(
@@ -60,10 +66,19 @@ def score_candidates(
             query_ids.append(query_id)
             pairs.append((query, text))
 
-    print(f"MiniLM 打分：{len(pairs)} 对（batch=64）...")
-    scores = model.predict(
-        pairs, batch_size=64, show_progress_bar=True
-    )
+    print(f"MiniLM 打分：{len(pairs)} 对（batch=64）...", flush=True)
+    scores = []
+    batch_size = 64
+    for start in range(0, len(pairs), batch_size):
+        batch = pairs[start : start + batch_size]
+        scores.extend(
+            model.predict(
+                batch, batch_size=batch_size, show_progress_bar=False
+            )
+        )
+        done = min(start + batch_size, len(pairs))
+        if (start // batch_size + 1) % 200 == 0 or done == len(pairs):
+            print(f"  {done}/{len(pairs)}", flush=True)
     result: dict[str, list[float]] = {}
     for query_id, score in zip(query_ids, scores):
         result.setdefault(query_id, []).append(float(score))
@@ -208,7 +223,7 @@ def main() -> None:
     }
 
     print("\n" + "=" * 84)
-    print("test 评测（depth=20）")
+    print(f"test 评测（depth={DEPTH}）")
     print("=" * 84)
     print(f"{'方案':<30} {'nDCG@10':>9} {'MRR@10':>9} {'Recall@10':>10}")
     print("-" * 62)
@@ -216,9 +231,10 @@ def main() -> None:
         f"{'Hybrid top-10':<30} {baseline['nDCG@10']:>8.4f} "
         f"{baseline['MRR@10']:>8.4f} {baseline['Recall@10']:>9.4f}"
     )
+    base9 = NINE_FEATURE_Ndcg.get(DEPTH, 0.7485)
     print(
-        f"{'LambdaMART (9 features)':<30} {'0.7485':>8} "
-        f"{'0.7169':>8} {'0.8669':>9}"
+        f"{'LambdaMART (9 features)':<30} {base9:>8.4f} "
+        f"{'':>8} {'':>9}"
     )
     print(
         f"{'LambdaMART + MiniLM score':<30} {metrics['nDCG@10']:>8.4f} "
@@ -226,7 +242,7 @@ def main() -> None:
     )
     print(
         f"\n相对 Hybrid：{metrics['nDCG@10'] - baseline['nDCG@10']:+.4f}；"
-        f"相对 9 特征 LambdaMART：{metrics['nDCG@10'] - 0.7485:+.4f}"
+        f"相对 9 特征 LambdaMART：{metrics['nDCG@10'] - base9:+.4f}"
     )
     print(
         f"最佳迭代：{model.best_iteration}，validation nDCG@10="
@@ -247,7 +263,7 @@ def main() -> None:
     print(
         "\n说明：\n"
         "1. MiniLM 单独 rerank 会伤 Hybrid，但作为特征可能帮助 LTR；\n"
-        "2. 分数只对 Hybrid top-20 候选计算，不改变候选池；\n"
+        "2. 分数只对当前候选池计算，不改变候选池；\n"
         "3. train/validation/test 严格分离，validation 只用于 early stopping；\n"
         "4. MiniLM 领域不匹配，换 BGE/领域微调特征可能更好；\n"
         "5. 特征重要性可以看模型是否真的使用了 minilm_score。"

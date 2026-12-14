@@ -46,7 +46,8 @@ uv run python learned_rerank.py        # 特征 + 逻辑回归 reranker
 HF_ENDPOINT=https://hf-mirror.com uv run python cross_encoder_rerank.py  # 神经 reranker
 uv run python lambdamart_rerank.py     # LightGBM LambdaMART
 uv run python candidate_depth.py       # 候选深度 20/50/100
-HF_ENDPOINT=https://hf-mirror.com uv run python neural_feature_rerank.py  # LambdaMART + MiniLM 特征
+HF_ENDPOINT=https://hf-mirror.com uv run python neural_feature_rerank.py  # LambdaMART + MiniLM 特征（depth=20）
+DEPTH=100 HF_ENDPOINT=https://hf-mirror.com uv run python neural_feature_rerank.py  # depth=100
 ```
 
 流程：
@@ -200,22 +201,22 @@ Hybrid 的 train 子集权重搜索：
 
 ### LambdaMART + MiniLM 特征
 
-把 MiniLM cross-encoder 分数作为第 10 个特征（depth=20）：
+把 MiniLM cross-encoder 分数作为第 10 个特征，分别试 depth=20 和 depth=100：
 
 | 方案 | nDCG@10 | MRR@10 | Recall@10 |
 | ---- | ------- | ------ | --------- |
 | Hybrid top-10 | 0.7200 | 0.6835 | 0.8484 |
-| LambdaMART（9 特征） | 0.7485 | 0.7169 | 0.8669 |
-| **LambdaMART + MiniLM 分数** | **0.7528** | **0.7259** | 0.8592 |
+| LambdaMART（9 特征，depth=20） | 0.7485 | 0.7169 | 0.8669 |
+| LambdaMART + MiniLM（depth=20） | **0.7528** | **0.7259** | 0.8592 |
+| LambdaMART（9 特征，depth=100） | **0.7566** | 0.7209 | **0.8886** |
+| LambdaMART + MiniLM（depth=100） | 0.7562 | 0.7215 | 0.8869 |
 
-- nDCG@10 比 9 特征 LambdaMART **+0.43pp**，比 Hybrid **+3.28pp**；
-- MRR@10 **+0.90pp**；Recall@10 略降到 0.8592；
-- `minilm_score` 在特征重要性中排第 5（gain 1796.7），模型确实使用了它；
-- 22,180 对打分在 MPS 上约 2 分钟；
-- MiniLM 单独 rerank 会伤 Hybrid，但作为 LTR 特征能提供补充信号。
-
-注意：这是 depth=20 的结果；depth=100 的 0.7566 仍是当前最高，
-把 MiniLM 特征加到 depth=100 需要给 5 倍候选打分，成本更高。
+- depth=20：MiniLM 特征带来 **+0.43pp** nDCG、+0.90pp MRR；
+- depth=100：MiniLM 特征 **-0.04pp**，基本无增益；
+- `minilm_score` 在 depth=100 特征重要性中排第 6（gain 1522.8），
+  但候选池已经足够深，MiniLM 信号与 Hybrid/Dense 排名高度重叠；
+- depth=20 打分 22,180 对，depth=100 打分 110,900 对，成本 5 倍；
+- 结论：神经特征在浅候选池更有价值；深候选池下收益递减。
 
 ## 解读
 
@@ -245,7 +246,7 @@ BEIR 论文 SciFact BM25 nDCG@10 约 **0.665**，本 demo 的 0.6602 已在同�
 - Learned reranker / LambdaMART 只用 Hybrid 候选和 9 个手工特征，
   上限受候选生成和特征质量限制；
 - 候选深度实验里 validation 选 20、test 观察 100，验证集选参存在分布差异；
-- MiniLM 特征只在 depth=20 上试过，没有扩到 depth=100；
+- MiniLM 特征在 depth=20 有 +0.43pp，depth=100 无增益（-0.04pp）；
 - Cross-encoder 只试了 MiniLM/BGE-base 两个模型，没有领域微调；
 - LLM rerank 只跑了 40 条查询，未做 prompt/模型调优；
 - BM25 没有 stemming，Dense 没有做文档/查询对称性调优；
