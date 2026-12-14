@@ -43,7 +43,8 @@ uv sync
 - Embedding：`qwen3-embedding:0.6b`
 - 服务：FastAPI + uvicorn
 - 测试：httpx / TestClient
-- `AUTH_TOKENS`：demo token -> tenant 映射（生产应换 JWT/OIDC）
+- 认证：PyJWT + cryptography（Lesson 05 HS256 标准库实现、Lesson 06 RS256/JWKS）
+- `AUTH_TOKENS`：demo token -> tenant 映射（`01_service` 使用；生产应换 JWT/OIDC）
 
 ## 课程
 
@@ -54,6 +55,7 @@ uv sync
 | 03 | `03_production_checklist.md` | 生产化检查清单与故障 Runbook |
 | 04 | `04_auth.py` | Bearer token 认证、跨租户 trace/stats 隔离测试 |
 | 05 | `05_jwt_audit.py` | JWT（HS256/kid 轮换）、scope、审计哈希链、删除合规 |
+| 06 | `06_oidc_jwks.py` | OIDC 风格 RS256 + JWKS 公钥缓存、密钥轮换/吊销 |
 
 核心逻辑在 `service_core.py`，HTTP 层只做参数校验和错误映射。
 
@@ -141,7 +143,20 @@ curl -s localhost:8011/stats \
 这说明门禁的价值：如果只看“服务能启动/大部分问题能答”，
 很容易把检索降级放上线。
 
-## 运行
+### OIDC RS256 + JWKS（06_oidc_jwks.py）
+
+本地模拟 IdP（RSA 私钥签发、JWKS 发布公钥、discovery 元数据）与资源服务（按 kid 缓存公钥验证）。
+16/16 项检查通过：
+
+- JWKS 公钥字段完整（kty/use/alg/kid/n/e）；
+- 合法 RS256 token 通过；过期、错误 aud/iss、篡改 payload、格式错误全部拒绝；
+- HS256 算法混淆、未知 kid 拒绝；
+- 密钥轮换：新旧 kid 同时发布，旧 token 在轮换期仍可用，新 token 正常；
+- 吊销旧 kid 并刷新 JWKS 后旧 token `unknown_kid`，新 token 仍有效；
+- 缺少 `scope` 或 `tenant` claim 拒绝；
+- 验证器按需刷新 JWKS 缓存（本课共 5 次刷新）。
+
+### 回归门禁
 
 ```bash
 cd courses/12-production-capstone
@@ -153,6 +168,7 @@ uv run python 01_service.py
 # 终端 2：认证测试 / 回归门禁 / JWT 与审计
 uv run python 04_auth.py
 uv run python 05_jwt_audit.py
+uv run python 06_oidc_jwks.py
 uv run python 02_regression_gate.py
 ```
 
@@ -167,6 +183,7 @@ uv run python 02_regression_gate.py
 | 03 生产检查清单 | ✅ 已完成 |
 | 04 Bearer 认证 | ✅ 可运行 |
 | 05 JWT 与审计 | ✅ 可运行 |
+| 06 OIDC RS256/JWKS | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -179,13 +196,15 @@ uv run python 02_regression_gate.py
 7. **上线**：灰度、回滚、故障 Runbook 怎么配合？
 8. **JWT 与审计**：为什么要固定算法白名单、校验 aud/iss/exp、支持 kid 轮换？
    审计哈希链能防什么、不能防什么？删除请求要清理哪些数据？
+9. **OIDC/JWKS**：资源服务如何从 discovery 找到公钥？kid 轮换与缓存刷新怎么配合？
+   算法混淆（RS256 公钥当 HMAC 密钥）为什么危险？
 
 ## 已知局限
 
 - 单进程、内存缓存/内存 trace，重启即丢失；
 - `01_service.py` 仍使用 demo Bearer token（默认/环境变量映射）；
-  JWT/scope/审计/删除合规在 `05_jwt_audit.py` 中独立演示，尚未替换主服务认证；
-  生产还需要成熟 OIDC/JWT 库、KMS、token 吊销、刷新 token 和完整合规审计；
+  JWT/scope/审计/删除合规在 `05_jwt_audit.py`、RS256/JWKS 在 `06_oidc_jwks.py` 中独立演示，
+  尚未替换主服务认证；生产仍需接真实 OIDC IdP、KMS、token 吊销、刷新 token 与完整合规审计；
 - 规则路由，换领域需要重新标注；
 - 表格只支持单表，SQL 生成没有纠错重试；
 - 图像是 SVG 文本，不是真实 OCR/VLM；
