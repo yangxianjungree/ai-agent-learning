@@ -43,6 +43,7 @@ uv sync
 | 07 | `07_reliability_checklist.md` | 可靠性与安全检查清单 |
 | 08 | `08_adaptive_rag.py` | Adaptive-RAG：复杂度分类 + 按需分解 |
 | 09 | `09_security_hardening.py` | 安全加固：检索投毒、PII 脱敏、删除合规 |
+| 10 | `10_query_expansion.py` | 查询扩展：step-back 与 RAG-Fusion |
 
 ## 已验证的结果
 
@@ -191,6 +192,23 @@ ACL 必须在检索前过滤，不能先召回再在 prompt 里删。
 - PII 必须在进 prompt 前脱敏，输出还要再扫一遍；
 - 删除要覆盖索引、缓存、trace、run log 全链路。
 
+### Lesson 10：查询扩展
+
+16 条 gold 查询：
+
+| 策略 | hit@1 | hit@4 | MRR | 平均检索次数 | 平均 LLM 调用 |
+| ---- | ----- | ----- | --- | ------------ | ------------- |
+| Single | 62.5% | 93.8% | 0.768 | 1.0 | 0.0 |
+| **Step-back** | **68.8%** | **100%** | **0.844** | 2.0 | 1.0 |
+| RAG-Fusion | 62.5% | 81.2% | 0.733 | 4.0 | 1.0 |
+
+结论：
+
+- step-back 把具体问题抽象成背景问题，hit@4 到 **100%**、MRR 到 **0.844**；
+- RAG-Fusion 反而下降：3 个变体过于相似，RRF 把原查询的排名稀释了；
+- 查询变体多样性不足时，多路召回不一定增益；
+- 成本：step-back 2 次检索 / 1 次 LLM；RAG-Fusion 4 次检索 / 1 次 LLM。
+
 ## 运行
 
 ```bash
@@ -203,6 +221,7 @@ uv run python 05_context_compression.py
 uv run python 06_security_injection_acl.py
 uv run python 08_adaptive_rag.py
 uv run python 09_security_hardening.py
+uv run python 10_query_expansion.py
 ```
 
 02 的查询分解结果会缓存到 `workspace/lesson02/`（已 gitignore）。
@@ -220,6 +239,7 @@ uv run python 09_security_hardening.py
 | 07 检查清单 | ✅ 已完成 |
 | 08 Adaptive-RAG | ✅ 可运行 |
 | 09 安全加固 | ✅ 可运行 |
+| 10 查询扩展 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -231,4 +251,5 @@ uv run python 09_security_hardening.py
 6. **安全**：间接注入和越权检索分别靠什么结构性防御？
 7. **Adaptive-RAG**：复杂度分类怎么做？多步分解什么时候值得？
 8. **安全加固**：投毒、PII、删除合规分别怎么做？
-9. **可靠性**：超时、重试、熔断、降级、回滚怎么组合？
+9. **查询扩展**：step-back 和 RAG-Fusion 分别适合什么场景？为什么变体太像会伤效果？
+10. **可靠性**：超时、重试、熔断、降级、回滚怎么组合？
