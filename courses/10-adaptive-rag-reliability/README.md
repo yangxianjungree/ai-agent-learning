@@ -44,6 +44,7 @@ uv sync
 | 08 | `08_adaptive_rag.py` | Adaptive-RAG：复杂度分类 + 按需分解 |
 | 09 | `09_security_hardening.py` | 安全加固：检索投毒、PII 脱敏、删除合规 |
 | 10 | `10_query_expansion.py` | 查询扩展：step-back 与 RAG-Fusion |
+| 11 | `11_ircot_flare.py` | 主动检索：IRCoT 与 FLARE-lite |
 
 ## 已验证的结果
 
@@ -209,6 +210,24 @@ ACL 必须在检索前过滤，不能先召回再在 prompt 里删。
 - 查询变体多样性不足时，多路召回不一定增益；
 - 成本：step-back 2 次检索 / 1 次 LLM；RAG-Fusion 4 次检索 / 1 次 LLM。
 
+### Lesson 11：IRCoT 与 FLARE-lite
+
+5 条多跳查询：
+
+| 策略 | 平均覆盖率 | 平均检索次数 | 平均 LLM 调用 |
+| ---- | ---------- | ------------ | ------------- |
+| Single | 80% | 1.0 | 0.0 |
+| IRCoT | 80% | 3.0 | 2.0 |
+| FLARE-lite | 67% | 3.0 | 1.0 |
+
+结论：
+
+- IRCoT 在上下文超限查询上 33% → 67%，但在 RRF 查询上 100% → 67%；
+  平均覆盖与 Single 持平，成本却高 3 倍；
+- FLARE-lite 依赖模型提出的检索词，平均覆盖反而降到 67%；
+- 主动检索不是万能：子问题/检索词质量决定收益，迭代还可能引入漂移；
+- 生产要限制轮次、去重、缓存子问题，并与单次检索做成本对比。
+
 ## 运行
 
 ```bash
@@ -222,6 +241,7 @@ uv run python 06_security_injection_acl.py
 uv run python 08_adaptive_rag.py
 uv run python 09_security_hardening.py
 uv run python 10_query_expansion.py
+uv run python 11_ircot_flare.py
 ```
 
 02 的查询分解结果会缓存到 `workspace/lesson02/`（已 gitignore）。
@@ -240,6 +260,7 @@ uv run python 10_query_expansion.py
 | 08 Adaptive-RAG | ✅ 可运行 |
 | 09 安全加固 | ✅ 可运行 |
 | 10 查询扩展 | ✅ 可运行 |
+| 11 IRCoT/FLARE | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -252,4 +273,5 @@ uv run python 10_query_expansion.py
 7. **Adaptive-RAG**：复杂度分类怎么做？多步分解什么时候值得？
 8. **安全加固**：投毒、PII、删除合规分别怎么做？
 9. **查询扩展**：step-back 和 RAG-Fusion 分别适合什么场景？为什么变体太像会伤效果？
-10. **可靠性**：超时、重试、熔断、降级、回滚怎么组合？
+10. **主动检索**：IRCoT 和 FLARE 什么时候有用？为什么迭代会漂移？
+11. **可靠性**：超时、重试、熔断、降级、回滚怎么组合？
