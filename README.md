@@ -117,7 +117,7 @@ flowchart TB
 | 图 / 本体 / 层级 | 关系型知识 | GraphRAG、LightRAG、HippoRAG、RAPTOR、Ontology、Neo4j | GraphRAG mini、Ontology/严格本体、RAPTOR（09） | P1：LightRAG/HippoRAG、图数据库、增量图 |
 | Agentic / 工具 | 自主检索与工具 | ReAct、Agentic RAG、Self-RAG、CRAG、FLARE、IRCoT、MCP | Agent loop、Agentic RAG、MCP、planner/supervisor、Self-RAG/CRAG（10） | P0：Adaptive-RAG、FLARE/IRCoT、工具检索、并行编排 |
 | 记忆 / 长上下文 | 记住还是放下？ | MemGPT/Letta、Mem0/Zep、LLMLingua、长上下文、context engineering | 截断/摘要、LLM Wiki、对话记忆/抽取压缩（10） | P0/P1：长期记忆、LLMLingua、长上下文对比 |
-| 评测 | 好不好？ | hit@k/MRR/nDCG、BEIR/MTEB/KILT、RAGAS/TruLens/DeepEval、CRUD-RAG/FRAMES/MultiHop-RAG | 自建检索/答案/judge/回归、BEIR 风格、RAGAS 风格、在线 A/B、113 条合成评测 + bootstrap（05）、真实 BEIR SciFact BM25/Dense/Hybrid 0.6602/0.7062/0.7200（demo） | P0：MTEB、人工校准；P1：TruLens/DeepEval |
+| 评测 | 好不好？ | hit@k/MRR/nDCG、BEIR/MTEB/KILT、RAGAS/TruLens/DeepEval、CRUD-RAG/FRAMES/MultiHop-RAG | 自建检索/答案/judge/回归、BEIR 风格、RAGAS 风格、在线 A/B、113 条合成评测 + bootstrap（05）、真实 BEIR SciFact BM25/Dense/Hybrid 0.6602/0.7062/0.7200、BM25F+RM3 0.6728（demo） | P0：MTEB、人工校准；P1：TruLens/DeepEval |
 | 生产 / 可观测 | 能上线吗？ | trace、cost、gate、FastAPI、限流、缓存、GPU 批处理 | trace/cost/regression/FastAPI、多源服务/ACL/缓存/限流（12） | P1：向量库运维、GPU 批处理、分布式 trace/多租户 |
 | 更新 / 版本化 | 数据变了怎么办？ | incremental indexing、upsert/delete、blue-green、CRUD tests、lineage | Course 07 全部 | P1：图/本体增量、权限与删除合规 |
 | 自进化 / RSI | 系统能改自己吗？ | RSI-Env、Self-Evolving Harness、MetaRSI、CoRSI | 版本化产物、harness 变异、本体演化、RSI loop | P2：LLM 自动提案、自动改 harness、评测器演化 |
@@ -135,7 +135,7 @@ flowchart TB
 | P0 | 查询分解、Adaptive-RAG 路由 | 多跳与混合难度查询的基础 | 🟡 路由/分解完成（10）；Adaptive-RAG 待补 |
 | P0 | Self-RAG、CRAG、Adaptive-RAG | 让检索知进退，减少无效检索 | 🟡 Self-RAG/CRAG 完成（10）；Adaptive-RAG 待补 |
 | P0 | RAG 安全：间接注入、投毒、ACL | 上线前必须处理 | 🟡 间接注入/ACL 完成（10）、服务级 ACL/限流（12）；投毒/PII/删除待补 |
-| P0 | 标准评测：BEIR/MTEB/RAGAS + 在线 A/B | 从“自建指标”走向可横向比较 | ✅ 05 完成迷你 BEIR/RAGAS/A-B + 113 条合成与 bootstrap；demo 完成真实 SciFact BM25/Dense/Hybrid |
+| P0 | 标准评测：BEIR/MTEB/RAGAS + 在线 A/B | 从“自建指标”走向可横向比较 | ✅ 05 完成迷你 BEIR/RAGAS/A-B + 113 条合成与 bootstrap；demo 完成真实 SciFact BM25/Dense/Hybrid + BM25F/RM3 |
 | P1 | SPLADE、ColBERT、ColPali | 检索模型与多模态检索的进阶路线 | 🟡 SPLADE-lite/句级 MaxSim/ColPali 笔记；真模型待补 |
 | P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 | 🟡 对话记忆/抽取压缩完成（10）；长期记忆/LLMLingua 待补 |
 | P1 | 向量库、索引算法、GPU 服务 | 从本地 demo 走向生产 | 🟡 IVF/PQ 完成；HNSW/FAISS/GPU 待补 |
@@ -152,7 +152,7 @@ flowchart TB
 | 目录 | 说明 | 端口 | 状态 | 备注 |
 | ---- | ---- | ---- | ---- | ---- |
 | [demos/framework-compare](demos/framework-compare/) | 自写契约 vs LangChain vs LlamaIndex | — | 可运行 | 同一 BM25，比较依赖、延迟与代码量 |
-| [demos/beir-bm25](demos/beir-bm25/) | BEIR SciFact 真实 BM25/Dense/Hybrid 评测 | — | 可运行 | 5,183 docs / 300 test queries；nDCG@10 0.6602 / 0.7062 / 0.7200 |
+| [demos/beir-bm25](demos/beir-bm25/) | BEIR SciFact 真实 BM25/Dense/Hybrid 评测 | — | 可运行 | 5,183 docs / 300 test queries；nDCG@10 0.6602 / 0.7062 / 0.7200；BM25F+RM3 0.6728 |
 
 ## Playground
 
@@ -171,5 +171,5 @@ flowchart TB
 - **Course 11：领域 RAG 与 Capstone** —— 已完成 5 课 + 框架笔记：代码 AST 符号检索、表格 text-to-SQL、多模态 caption/OCR、管道契约、多源 Capstone；结果见课程 README。
 - **Course 12：生产化 Capstone** —— 已完成 2 课 + 清单：多源 FastAPI 服务、ACL/缓存/限流、trace/stats、11 条回归门禁；结果见课程 README。
 - **Demo：framework-compare** —— 已完成：同一 BM25 下自写契约 vs LangChain vs LlamaIndex 的依赖、延迟与代码量对比。
-- **Demo：beir-bm25** —— 已完成：BEIR SciFact 真实数据，5,183 docs / 300 test queries；BM25/Dense/Hybrid nDCG@10 0.6602 / 0.7062 / 0.7200。
+- **Demo：beir-bm25** —— 已完成：BEIR SciFact 真实数据，5,183 docs / 300 test queries；BM25/Dense/Hybrid nDCG@10 0.6602 / 0.7062 / 0.7200，BM25F+RM3 0.6728。
 - **核心课程 01–12 已完成**。后续按 P1/P2 选做：BEIR Dense/Hybrid、MTEB、更多框架（Haystack/DSPy）、分布式部署。

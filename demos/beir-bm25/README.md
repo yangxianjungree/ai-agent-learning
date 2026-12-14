@@ -40,6 +40,7 @@ workspace/scifact/
 uv run python evaluate.py             # BM25
 uv run python embed_scifact.py        # Dense 向量，首次较慢
 uv run python evaluate_dense_hybrid.py
+uv run python evaluate_bm25f_rm3.py    # 字段权重 + 查询扩展
 ```
 
 流程：
@@ -83,6 +84,22 @@ Hybrid 的 train 子集权重搜索：
 
 最佳：**BM25×1.0 + Dense×2.0**。
 
+### BM25F + RM3
+
+字段权重（title×text）和 RM3 查询扩展，参数只在 train 子集上选：
+
+| 方法 | nDCG@10 | Recall@100 | MAP | MRR@10 |
+| ---- | ------- | ---------- | --- | ------ |
+| BM25 | 0.6602 | 0.8726 | 0.6250 | 0.6289 |
+| BM25F（title×1） | 0.6619 | 0.8726 | 0.6274 | 0.6310 |
+| BM25 + RM3 | 0.6667 | 0.8882 | 0.6271 | 0.6297 |
+| **BM25F + RM3** | **0.6728** | **0.8882** | **0.6328** | **0.6363** |
+
+- BM25F 最佳 title 权重是 **1.0**，说明 SciFact 上 title 不需要额外加权；
+- RM3 最佳参数：feedback docs=10、terms=10、alpha=0.5；
+- 经典 IR 增强把 BM25 从 0.6602 提到 0.6728（+1.3pp），
+  但仍低于 Dense（0.7062）和 Hybrid（0.7200）。
+
 ## 解读
 
 - **Dense 明显强于 BM25**：nDCG@10 从 0.6602 提到 0.7062（+4.6pp）；
@@ -106,6 +123,6 @@ BEIR 论文 SciFact BM25 nDCG@10 约 **0.665**，本 demo 的 0.6602 已在同�
 
 - 只跑了一个数据集（SciFact），不能代表所有领域；
 - Dense 只用了一个 0.6B 模型，没有对比更大模型；
-- 没有 rerank、字段权重、RM3、SPLADE；
+- 没有 cross-encoder rerank、SPLADE、更大 embedding 模型；
 - BM25 没有 stemming，Dense 没有做文档/查询对称性调优；
 - qrels 是 BEIR 标准标注，但 SciFact 偏科学事实核查。
