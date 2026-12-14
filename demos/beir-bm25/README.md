@@ -44,6 +44,7 @@ uv run python evaluate_bm25f_rm3.py    # 字段权重 + 查询扩展
 uv run python llm_rerank.py            # 本地 qwen3 listwise rerank
 uv run python learned_rerank.py        # 特征 + 逻辑回归 reranker
 HF_ENDPOINT=https://hf-mirror.com uv run python cross_encoder_rerank.py  # 神经 reranker
+uv run python lambdamart_rerank.py     # LightGBM LambdaMART
 ```
 
 流程：
@@ -156,6 +157,28 @@ Hybrid 的 train 子集权重搜索：
 结论：**“神经 reranker”不等于“更好”**。模型领域匹配、候选深度、
 训练数据比“有没有 cross-encoder”更重要。
 
+### LightGBM LambdaMART
+
+复用同样的 Hybrid top-20 候选和 9 个特征，把逻辑回归换成 LambdaMART：
+
+| 方案 | nDCG@10 | MRR@10 | Recall@10 |
+| ---- | ------- | ------ | --------- |
+| Hybrid top-10 | 0.7200 | 0.6835 | 0.8484 |
+| Learned logistic（上节） | 0.7315 | 0.6947 | 0.8626 |
+| **LambdaMART top-10** | **0.7485** | **0.7169** | **0.8669** |
+
+- train 647 / validation 162 / test 300；
+- 训练样本 12,940，正例 5.1%；
+- early stopping 最佳迭代 72；
+- validation：Hybrid 0.7253 → LambdaMART **0.8521**；
+- **test 0.7485**，比 Hybrid **+2.85pp**，比逻辑回归 **+1.70pp**。
+
+特征重要性（gain）最高：`hybrid_norm`、`dense_rr`、`bm25_norm`、
+`log_text_len`、`dense_score`。
+
+注意 validation 0.8521 远高于 test 0.7485：早期停止/选参在 validation 上会乐观，
+且 train/validation 与 test 的查询分布有差异；**以 test 数字为准**。
+
 ## 解读
 
 - **Dense 明显强于 BM25**：nDCG@10 从 0.6602 提到 0.7062（+4.6pp）；
@@ -171,7 +194,7 @@ BEIR 论文 SciFact BM25 nDCG@10 约 **0.665**，本 demo 的 0.6602 已在同�
 ## 环境
 
 - Python 3.14
-- `numpy`、`torch`、`sentence-transformers`
+- `numpy`、`torch`、`sentence-transformers`、`lightgbm`
 - 本地 Ollama + `qwen3-embedding:0.6b`
 - 可选 `HF_ENDPOINT=https://hf-mirror.com` 下载 reranker
 - 可选 `HTTPS_PROXY` 仅用于下载数据
@@ -181,7 +204,7 @@ BEIR 论文 SciFact BM25 nDCG@10 约 **0.665**，本 demo 的 0.6602 已在同�
 - 只跑了一个数据集（SciFact），不能代表所有领域；
 - Dense 只用了一个 0.6B 模型，没有对比更大模型；
 - 没有 SPLADE、更大 embedding 模型；
-- Learned reranker 只用 Hybrid top-20 候选和 9 个手工特征，
+- Learned reranker / LambdaMART 只用 Hybrid top-20 候选和 9 个手工特征，
   上限受候选生成和特征质量限制；
 - Cross-encoder 只试了 MiniLM/BGE-base 两个模型，没有领域微调；
 - LLM rerank 只跑了 40 条查询，未做 prompt/模型调优；
