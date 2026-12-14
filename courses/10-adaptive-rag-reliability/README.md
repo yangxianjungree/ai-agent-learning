@@ -46,6 +46,7 @@ uv sync
 | 10 | `10_query_expansion.py` | 查询扩展：step-back 与 RAG-Fusion |
 | 11 | `11_ircot_flare.py` | 主动检索：IRCoT 与 FLARE-lite |
 | 12 | `12_long_term_memory.py` | 长期记忆：用户隔离、召回、删除 |
+| 13 | `13_long_context_compare.py` | 长上下文：Full / Truncation / 压缩 / RAG |
 
 ## 已验证的结果
 
@@ -246,6 +247,24 @@ ACL 必须在检索前过滤，不能先召回再在 prompt 里删。
 - 用户隔离验证：user-a 搜不到 user-b 记忆；
 - 删除验证：删除 user-a 后召回为空，user-b 不受影响。
 
+### Lesson 13：长上下文对比
+
+30 个分块的长上下文（目标分块放在末尾），2 条问题：
+
+| 策略 | 平均上下文字符 | 平均覆盖 | 正确率 |
+| ---- | -------------- | -------- | ------ |
+| Full | 3632 | 100% | 100% |
+| Truncation | 1200 | 0% | 0% |
+| Compression | 1174 | 100% | 100% |
+| RAG | 449 | 75% | 50% |
+
+结论：
+
+- Truncation 直接丢掉末尾目标信息，覆盖率 0%；
+- 句级压缩用 1/3 上下文保持 100% 正确率；
+- RAG 上下文最短，但安全问题的 top-4 只覆盖“最小权限”，漏掉“沙箱”；
+- 长上下文不是越长越好，要按问题类型在 Full / 压缩 / RAG 之间选。
+
 ## 运行
 
 ```bash
@@ -261,6 +280,7 @@ uv run python 09_security_hardening.py
 uv run python 10_query_expansion.py
 uv run python 11_ircot_flare.py
 uv run python 12_long_term_memory.py
+uv run python 13_long_context_compare.py
 ```
 
 02 的查询分解结果会缓存到 `workspace/lesson02/`（已 gitignore）。
@@ -281,6 +301,7 @@ uv run python 12_long_term_memory.py
 | 10 查询扩展 | ✅ 可运行 |
 | 11 IRCoT/FLARE | ✅ 可运行 |
 | 12 长期记忆 | ✅ 可运行 |
+| 13 长上下文对比 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -295,4 +316,5 @@ uv run python 12_long_term_memory.py
 9. **查询扩展**：step-back 和 RAG-Fusion 分别适合什么场景？为什么变体太像会伤效果？
 10. **主动检索**：IRCoT 和 FLARE 什么时候有用？为什么迭代会漂移？
 11. **长期记忆**：记忆怎么抽取、召回、隔离和删除？成本怎么省？
-12. **可靠性**：超时、重试、熔断、降级、回滚怎么组合？
+12. **长上下文**：Full、截断、压缩、RAG 各适合什么场景？
+13. **可靠性**：超时、重试、熔断、降级、回滚怎么组合？
