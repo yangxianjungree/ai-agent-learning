@@ -10,7 +10,7 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 | ---- | ---- | ---- | ---- | ---- |
 | 01 | [courses/01-agent-from-scratch](courses/01-agent-from-scratch/) | 从零手写 Agent：最简调用 → 工具调用 → agent loop → 记忆 → 迷你 agent | 5/5 demo 可运行 | 本地 Ollama qwen3:8b |
 | 02 | [courses/02-rag-from-scratch](courses/02-rag-from-scratch/) | 从零手写 RAG：BM25 → 向量检索 → 分块评测 → 混合重排 → Agentic RAG → 答案评测 | 6/6 demo 可运行 | 复用 qwen3:8b + qwen3-embedding:0.6b |
-| 03 | [courses/03-rag-evolution](courses/03-rag-evolution/) | RAG 演进史：Naive → Advanced → GraphRAG → 本体/AutoRAG/Agentic → LLM Wiki → SAG2-lite | 9/9 课已完成 | 复用 qwen3:8b + qwen3-embedding:0.6b |
+| 03 | [courses/03-rag-evolution](courses/03-rag-evolution/) | RAG 演进史：Naive → Advanced → GraphRAG → 本体/AutoRAG/Agentic → LLM Wiki → SAG2-lite → HippoRAG/LightRAG-lite | 9/9 课可运行 + 时间线 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 04 | [courses/04-mcp-multi-agent](courses/04-mcp-multi-agent/) | MCP 与多 Agent：手写 MCP 子集 → tools/resources/prompts → 规划者-执行者 → 主管-评审 | 4/4 课可运行 | 复用 qwen3:8b |
 | 05 | [courses/05-evaluation](courses/05-evaluation/) | 评测与对比：检索指标 → 答案评测 → 评审可靠性 → 多 Agent 对比 → BEIR/RAGAS → 在线 A/B → 合成大规模评测 → judge 人工校准 → MTEB-style 多任务 embedding 评测 | 10/10 课可运行 + 指南 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 06 | [courses/06-production](courses/06-production/) | 生产化与可观测性：追踪 → 成本/延迟 → 回归门禁 → 故障注入 → HTTP 服务 | 5/5 课可运行 | 复用 qwen3:8b + FastAPI |
@@ -114,7 +114,7 @@ flowchart TB
 | 查询理解 | 问得清楚吗？ | Multi-Query、HyDE、查询分解、step-back、Adaptive-RAG、RAG-Fusion | Multi-Query / HyDE、路由/分解/对话改写/Adaptive-RAG/step-back/RAG-Fusion、训练型 softmax 分类器（10） | P1：真实人工标注训练分类器 |
 | 排序与上下文 | 怎么排、怎么放？ | cross-encoder、LLM rerank、MMR、metadata filter、self-query、压缩 | LLM rerank、MMR、self-query（09）、cross-encoder/LambdaMART（demo）、上下文压缩（10） | P1：领域微调 reranker |
 | 生成与归因 | 怎么答？ | grounded generation、citation、abstention、CoVe、RAFT | 引用、LLM judge、拒答（10） | P1：归因、CoVe、RAFT |
-| 图 / 本体 / 层级 | 关系型知识 | GraphRAG、LightRAG、HippoRAG、RAPTOR、Ontology、Neo4j | GraphRAG mini、Ontology/严格本体、RAPTOR（09） | P1：LightRAG/HippoRAG、图数据库、增量图 |
+| 图 / 本体 / 层级 | 关系型知识 | GraphRAG、LightRAG、HippoRAG、RAPTOR、Ontology、Neo4j | GraphRAG mini、Ontology/严格本体、RAPTOR（09）、HippoRAG-lite（PPR）/LightRAG-lite（双级关键词）（03） | P1：Neo4j/图数据库、增量图、真实实体消歧 |
 | Agentic / 工具 | 自主检索与工具 | ReAct、Agentic RAG、Self-RAG、CRAG、FLARE、IRCoT、MCP | Agent loop、Agentic RAG、MCP、planner/supervisor、Self-RAG/CRAG/Adaptive-RAG/IRCoT/FLARE-lite（10） | P0：工具检索、并行编排 |
 | 记忆 / 长上下文 | 记住还是放下？ | MemGPT/Letta、Mem0/Zep、LLMLingua、长上下文、context engineering | 截断/摘要、LLM Wiki、对话记忆/抽取压缩/长期记忆/长上下文对比（10） | P1：MemGPT/Letta、Mem0/Zep、LLMLingua |
 | 评测 | 好不好？ | hit@k/MRR/nDCG、BEIR/MTEB/KILT、RAGAS/TruLens/DeepEval、CRUD-RAG/FRAMES/MultiHop-RAG | 自建检索/答案/judge/回归、BEIR 风格、RAGAS 风格、在线 A/B、113 条合成评测 + bootstrap、judge 人工校准/kappa/ECE、MTEB-style 六任务 embedding 评测（05）、真实 BEIR SciFact BM25/Dense/Hybrid 0.6602/0.7062/0.7200、BM25F+RM3 0.6728、Learned rerank 0.7315、LambdaMART 0.7485 / depth-100 0.7566 / +MiniLM depth-20 0.7528、depth-100 0.7562、Neural CE BGE 0.7212 / MiniLM 0.7047、LLM rerank 无增益（demo） | P0：官方 MTEB 任务实测；P1：更大规模人工校准、TruLens/DeepEval |
@@ -140,7 +140,7 @@ flowchart TB
 | P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 | 🟡 对话记忆/抽取压缩/长期记忆/长上下文对比（10）；MemGPT/Letta、LLMLingua 待补 |
 | P1 | 向量库、索引算法、GPU 服务 | 从本地 demo 走向生产 | 🟡 IVF/PQ/HNSW/FAISS 完成（09）；GPU 服务/向量库运维待补 |
 | P1 | 代码 RAG、SQL/表格 RAG、RAFT | 领域落地的高频需求 | 🟡 代码/表格/多模态 Capstone 完成（11）；RAFT/真实视觉模型待补 |
-| P2 | LightRAG/HippoRAG/Neo4j、合成数据、主动学习 | 更复杂的图与数据飞轮 | ⬜ 待做（P2） |
+| P2 | LightRAG/HippoRAG/Neo4j、合成数据、主动学习 | 更复杂的图与数据飞轮 | 🟡 HippoRAG-lite/LightRAG-lite 完成（03，5 条多跳：Dense 100%/MRR 0.672，Hippo 90%/0.594，Light 90%/0.622）；Neo4j、合成数据、主动学习待补 |
 | P2 | LLM 自动提出变异、自动改 harness | 更激进的 RSI，风险也更高 | 🟡 LLM 提案 + policy/评测门禁 demo 完成（08）；自动改 harness/代码、评测器演化待补 |
 
 > 这张地图是活文档：新增课程或分支时，同步更新对应的层、课程编号和缺口优先级。
@@ -160,7 +160,7 @@ flowchart TB
 
 ## Roadmap
 
-- **Course 03：RAG 演进史** —— 已完成 9 课：Advanced RAG、GraphRAG、Ontology、严格本体（domain/range + is_a 推理）、AutoRAG、Agentic RAG、LLM Wiki、SAG2-lite、演进时间线与选型决策表。
+- **Course 03：RAG 演进史** —— 已完成 9 课 + 时间线：Advanced RAG、GraphRAG、Ontology、严格本体（domain/range + is_a 推理）、AutoRAG、Agentic RAG、LLM Wiki、SAG2-lite、HippoRAG-lite（PPR）与 LightRAG-lite（双级关键词）、演进时间线与选型决策表。
 - **Course 04：MCP 与多 Agent** —— 已完成：手写 MCP 子集（tools/resources/prompts）、planner-executor、supervisor-reviewer，以及多 Agent 成本笔记。
 - **Course 05：评测与对比** —— 已完成 10 个代码课 + 指南：检索指标、答案评测、评审可靠性、单/多 Agent 对比、BEIR 风格 qrels/run、RAGAS 风格 context P/R/faithfulness、在线 A/B、113 条合成评测与 bootstrap 显著性、LLM judge 人工校准（kappa/ECE）、MTEB-style 六任务 embedding 评测（检索/重排/STS/分类/聚类/句对，含查询指令消融）；结果见课程 README。
 - **Course 06：生产化与可观测性** —— 已完成：trace/span、成本延迟面板、回归门禁、故障注入、FastAPI 服务与生产检查清单。
