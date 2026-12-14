@@ -48,6 +48,7 @@ uv sync
 | 12 | `12_long_term_memory.py` | 长期记忆：用户隔离、召回、删除 |
 | 13 | `13_long_context_compare.py` | 长上下文：Full / Truncation / 压缩 / RAG |
 | 14 | `14_trained_classifier.py` | Adaptive-RAG 训练型复杂度分类器：合成数据 + softmax 回归 |
+| 15 | `15_memgpt_style_memory.py` | MemGPT/Letta 风格分层记忆：core + archival + 事实更新 |
 
 ## 已验证的结果
 
@@ -288,6 +289,30 @@ ACL 必须在检索前过滤，不能先召回再在 prompt 里删。
 - 要让训练分类器胜出，需要真实标注数据、类别平衡、更多样本和错误分析；
 - 测试集只有 15 条，这些指标只能演示流程，不能当作线上结论。
 
+### Lesson 15：MemGPT/Letta 风格分层记忆
+
+13 轮对话（6 条事实消息 + 7 条噪声），qwen3 抽取事实后去重合并为 5 个 topic，
+新预算（500 元）覆盖旧预算（300 元），core 容量 2 条 + archival 向量召回 top-2：
+
+| 策略 | 正确率 | 平均上下文字符 |
+| ---- | ------ | -------------- |
+| No memory | 0% | 0.0 |
+| Sliding window（最后 2 条） | 0% | 18.0 |
+| Full history | 80% | 218.0 |
+| MemGPT-lite | **100%** | **137.4** |
+
+结论：
+
+- 滑动窗口在噪声消息后完全丢掉早期事实（0%）；
+- Core memory 只留最近 2 个 topic（预算、embedding 模型），
+  其他问题（数据库、背景、偏好）必须检索 archival；
+- 同 topic 更新保留 history 审计记录，检索/回答使用最新预算 500 元；
+- MemGPT-lite 用更短上下文（137 vs 218 字符）得到更高正确率，
+  但代价是每轮事实抽取 LLM 调用 + embedding 调用；
+- Full history 在“回答偏好”问题上仍回答不知道，说明长上下文不保证信息被使用，
+  也受小样本和模型波动影响；
+- 生产还要接 Letta/Mem0 等实际框架，或补齐记忆隔离、删除、过期与冲突检测。
+
 ## 运行
 
 ```bash
@@ -305,6 +330,7 @@ uv run python 11_ircot_flare.py
 uv run python 12_long_term_memory.py
 uv run python 13_long_context_compare.py
 uv run python 14_trained_classifier.py
+uv run python 15_memgpt_style_memory.py
 ```
 
 02 的查询分解结果会缓存到 `workspace/lesson02/`（已 gitignore）。
@@ -327,6 +353,7 @@ uv run python 14_trained_classifier.py
 | 12 长期记忆 | ✅ 可运行 |
 | 13 长上下文对比 | ✅ 可运行 |
 | 14 训练型分类器 | ✅ 可运行 |
+| 15 MemGPT 分层记忆 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -345,3 +372,5 @@ uv run python 14_trained_classifier.py
 13. **可靠性**：超时、重试、熔断、降级、回滚怎么组合？
 14. **训练分类器**：为什么合成训练集验证分数高、真实测试却下降？
     分类错误会怎样影响下游覆盖率和检索成本？
+15. **MemGPT 分层记忆**：core memory 和 archival memory 各放什么？
+    记忆更新/冲突怎么处理？和全历史、滑动窗口相比成本与正确率如何？

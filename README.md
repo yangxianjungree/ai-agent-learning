@@ -17,7 +17,7 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 | 07 | [courses/07-incremental-rag](courses/07-incremental-rag/) | 增量索引与知识更新：变更检测 → 增量构建 → CRUD 测试 → 蓝绿切换 → 代码符号 | 5/5 课可运行 | 复用 qwen3-embedding:0.6b |
 | 08 | [courses/08-self-evolving-agents](courses/08-self-evolving-agents/) | 自进化 Agent 与 RSI：版本化产物 → harness 变异 → 本体演化 → LLM 提案变异 → 评测门禁与回滚 | 5/5 课可运行 + 守则 | 复用 qwen3-embedding:0.6b / qwen3:8b |
 | 09 | [courses/09-rag-retrieval-quality](courses/09-rag-retrieval-quality/) | RAG 数据与检索质量：PDF/表格解析 → 扫描件 OCR → 进阶分块 → RAPTOR → 重排/MMR → 稀疏/后期交互 → 向量索引 → FAISS HNSW → 解析工具笔记 | 8/8 课可运行 + 2 篇笔记 | PDF 工具 + macOS Vision OCR + qwen3 模型 + numpy + faiss-cpu |
-| 10 | [courses/10-adaptive-rag-reliability](courses/10-adaptive-rag-reliability/) | 自适应 RAG 与安全：查询路由 → 分解 → Self-RAG/CRAG → 对话记忆 → 上下文压缩 → 注入/ACL → Adaptive-RAG → 投毒/PII/删除 → step-back/RAG-Fusion → IRCoT/FLARE → 长期记忆 → 长上下文 → 训练分类器 | 13/13 课可运行 + 清单 | 复用 qwen3:8b + qwen3-embedding:0.6b |
+| 10 | [courses/10-adaptive-rag-reliability](courses/10-adaptive-rag-reliability/) | 自适应 RAG 与安全：查询路由 → 分解 → Self-RAG/CRAG → 对话记忆 → 上下文压缩 → 注入/ACL → Adaptive-RAG → 投毒/PII/删除 → step-back/RAG-Fusion → IRCoT/FLARE → 长期记忆 → 长上下文 → 训练分类器 → MemGPT 分层记忆 | 14/14 课可运行 + 清单 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 11 | [courses/11-domain-rag-capstone](courses/11-domain-rag-capstone/) | 领域 RAG 与 Capstone：代码符号 → 表格 SQL → 多模态 caption/OCR → 管道契约 → 多源助手 | 5/5 课可运行 + 框架笔记 | 复用 qwen3:8b + qwen3-embedding:0.6b + sqlite3 |
 | 12 | [courses/12-production-capstone](courses/12-production-capstone/) | 生产化 Capstone：多源 FastAPI 服务 → Bearer/JWT 认证与 ACL/缓存/限流 → 审计哈希链 → trace → 回归门禁 | 4/4 课可运行 + 清单 | FastAPI :8011 + qwen3 |
 
@@ -116,7 +116,7 @@ flowchart TB
 | 生成与归因 | 怎么答？ | grounded generation、citation、abstention、CoVe、RAFT | 引用、LLM judge、拒答（10） | P1：归因、CoVe、RAFT |
 | 图 / 本体 / 层级 | 关系型知识 | GraphRAG、LightRAG、HippoRAG、RAPTOR、Ontology、Neo4j | GraphRAG mini、Ontology/严格本体、RAPTOR（09）、HippoRAG-lite（PPR）/LightRAG-lite（双级关键词）（03） | P1：Neo4j/图数据库、增量图、真实实体消歧 |
 | Agentic / 工具 | 自主检索与工具 | ReAct、Agentic RAG、Self-RAG、CRAG、FLARE、IRCoT、MCP | Agent loop、Agentic RAG、MCP、planner/supervisor、Self-RAG/CRAG/Adaptive-RAG/IRCoT/FLARE-lite（10） | P0：工具检索、并行编排 |
-| 记忆 / 长上下文 | 记住还是放下？ | MemGPT/Letta、Mem0/Zep、LLMLingua、长上下文、context engineering | 截断/摘要、LLM Wiki、对话记忆/抽取压缩/长期记忆/长上下文对比（10） | P1：MemGPT/Letta、Mem0/Zep、LLMLingua |
+| 记忆 / 长上下文 | 记住还是放下？ | MemGPT/Letta、Mem0/Zep、LLMLingua、长上下文、context engineering | 截断/摘要、LLM Wiki、对话记忆/抽取压缩/长期记忆/长上下文对比、MemGPT-lite core+archival+事实更新（10） | P1：Letta/Mem0/Zep 真实框架、LLMLingua |
 | 评测 | 好不好？ | hit@k/MRR/nDCG、BEIR/MTEB/KILT、RAGAS/TruLens/DeepEval、CRUD-RAG/FRAMES/MultiHop-RAG | 自建检索/答案/judge/回归、BEIR 风格、RAGAS 风格、在线 A/B、113 条合成评测 + bootstrap、judge 人工校准/kappa/ECE、MTEB-style 六任务 embedding 评测（05）、真实 BEIR SciFact BM25/Dense/Hybrid 0.6602/0.7062/0.7200、BM25F+RM3 0.6728、Learned rerank 0.7315、LambdaMART 0.7485 / depth-100 0.7566 / +MiniLM depth-20 0.7528、depth-100 0.7562、Neural CE BGE 0.7212 / MiniLM 0.7047、LLM rerank 无增益（demo） | P0：官方 MTEB 任务实测；P1：更大规模人工校准、TruLens/DeepEval |
 | 生产 / 可观测 | 能上线吗？ | trace、cost、gate、FastAPI、限流、缓存、GPU 批处理 | trace/cost/regression/FastAPI、多源服务/ACL/缓存/限流（12） | P1：向量库运维、GPU 批处理、分布式 trace/多租户 |
 | 更新 / 版本化 | 数据变了怎么办？ | incremental indexing、upsert/delete、blue-green、CRUD tests、lineage | Course 07 全部 | P1：图/本体增量、权限与删除合规 |
@@ -137,7 +137,7 @@ flowchart TB
 | P0 | RAG 安全：间接注入、投毒、ACL | 上线前必须处理 | 🟡 注入/ACL/投毒/PII/删除/Token/JWT/scope/审计哈希链/删除完成（10/12）；成熟 OIDC/IdP/KMS/完整合规待补 |
 | P0 | 标准评测：BEIR/MTEB/RAGAS + 在线 A/B | 从“自建指标”走向可横向比较 | 🟡 05 + demo 完成 BEIR SciFact/RAGAS/A-B/合成/judge 人工校准/MTEB-style 六任务（检索 0.810、STS 0.792、句对 AP 0.947、分类 37.5%、聚类 ARI 0.255）；官方 MTEB 任务与更大规模人工校准待补 |
 | P1 | SPLADE、ColBERT、ColPali | 检索模型与多模态检索的进阶路线 | 🟡 SPLADE-lite/句级 MaxSim/ColPali 笔记；真模型待补 |
-| P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 | 🟡 对话记忆/抽取压缩/长期记忆/长上下文对比（10）；MemGPT/Letta、LLMLingua 待补 |
+| P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 | 🟡 对话记忆/抽取压缩/长期记忆/长上下文对比/MemGPT-lite core+archival+冲突更新（10，5 题正确率 100% vs 全历史 80%，上下文 137 vs 218 字符）；Letta/Mem0/Zep、LLMLingua 待补 |
 | P1 | 向量库、索引算法、GPU 服务 | 从本地 demo 走向生产 | 🟡 IVF/PQ/HNSW/FAISS 完成（09）；GPU 服务/向量库运维待补 |
 | P1 | 代码 RAG、SQL/表格 RAG、RAFT | 领域落地的高频需求 | 🟡 代码/表格/多模态 Capstone 完成（11）；RAFT/真实视觉模型待补 |
 | P2 | LightRAG/HippoRAG/Neo4j、合成数据、主动学习 | 更复杂的图与数据飞轮 | 🟡 HippoRAG-lite/LightRAG-lite 完成（03，5 条多跳：Dense 100%/MRR 0.672，Hippo 90%/0.594，Light 90%/0.622）；Neo4j、合成数据、主动学习待补 |
@@ -167,7 +167,7 @@ flowchart TB
 - **Course 07：增量索引与知识更新** —— 已完成：content_hash 变更检测、增量建索引、CRUD/回归测试、蓝绿切换与缓存失效、代码符号级更新。
 - **Course 08：自进化 Agent 与 RSI** —— 已完成：版本化产物、harness 变异与评测门禁、本体演化与迁移、policy 隔离与回滚、LLM 自动提出 harness 变异（qwen3 提案，4 个候选中 dense top_k=6 以 MRR 0.773 胜出并被接受）；结果见课程 README。
 - **Course 09：RAG 数据与检索质量** —— 已完成 8 课 + 2 篇笔记：PDF/表格解析、扫描件 OCR（macOS Vision：清晰 100% / 旋转 3° 90% / 低清模糊 80% 关键词召回）、Parent-child/Contextual、RAPTOR、LLM rerank/MMR/self-query、SPLADE-lite/句级 MaxSim、IVF/PQ、FAISS Flat/IVF/PQ/HNSW、Docling/MinerU 等解析工具选型；结果见课程 README。
-- **Course 10：自适应 RAG、可靠性与安全** —— 已完成 13 课 + 清单：查询路由、查询分解、Self-RAG/CRAG、对话记忆、上下文压缩、间接注入与 ACL、Adaptive-RAG 复杂度分类、投毒/PII/删除合规、step-back/RAG-Fusion、IRCoT/FLARE-lite、长期记忆、长上下文对比、训练型复杂度分类器（合成 88 条训练，留出 80% vs 规则 100%）；结果见课程 README。
+- **Course 10：自适应 RAG、可靠性与安全** —— 已完成 14 课 + 清单：查询路由、查询分解、Self-RAG/CRAG、对话记忆、上下文压缩、间接注入与 ACL、Adaptive-RAG 复杂度分类、投毒/PII/删除合规、step-back/RAG-Fusion、IRCoT/FLARE-lite、长期记忆、长上下文对比、训练型复杂度分类器（合成 88 条训练，留出 80% vs 规则 100%）、MemGPT/Letta 风格分层记忆（core+archival+冲突更新，100% vs 全历史 80%）；结果见课程 README。
 - **Course 11：领域 RAG 与 Capstone** —— 已完成 5 课 + 框架笔记：代码 AST 符号检索、表格 text-to-SQL、多模态 caption/OCR、管道契约、多源 Capstone；结果见课程 README。
 - **Course 12：生产化 Capstone** —— 已完成 4 课 + 清单：多源 FastAPI 服务、Bearer token 认证、ACL/缓存/限流、trace/stats、11 条回归门禁、HS256 JWT（kid 轮换/scope/aud/exp）、审计哈希链与删除合规（23/23 检查通过）；结果见课程 README。
 - **Demo：framework-compare** —— 已完成：同一 BM25 下自写契约 vs LangChain vs LlamaIndex 的依赖、延迟与代码量对比。
