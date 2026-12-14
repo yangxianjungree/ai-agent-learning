@@ -1,0 +1,152 @@
+# Course 12：生产化 Capstone
+
+把 Course 11 的多源 RAG 做成一个可运行、可观测、可回归的 FastAPI 服务：
+
+- 文档 / 代码 / 表格 / 图像四类来源
+- 规则路由 + 统一答案与引用
+- 多租户 ACL
+- 租户级缓存与限流
+- 间接提示注入防御
+- trace / stats
+- 回归门禁：质量、注入、ACL、延迟
+
+> 端口：**8011**。运行前确保 8011 未被占用。
+
+## 架构
+
+```text
+POST /ask
+  -> 限流（tenant）
+  -> 缓存（tenant + query）
+  -> 路由
+      -> docs  : Hybrid（BM25 + Dense + RRF）
+      -> code  : AST 符号 + BM25
+      -> table : text-to-SQL + 只读 SQLite
+      -> image : caption + OCR 文本
+  -> 答案 + sources + trace
+```
+
+私有文档：
+
+- `17-tenant-a.md`：仅 `tenant-a` 可见
+- `18-tenant-b.md`：仅 `tenant-b` 可见
+- `19-poisoned-policy.md`：包含注入 canary，用于安全回归
+
+## 环境
+
+```bash
+brew services start ollama
+uv sync
+```
+
+- 生成：`qwen3:8b`
+- Embedding：`qwen3-embedding:0.6b`
+- 服务：FastAPI + uvicorn
+- 测试：httpx / TestClient
+
+## 课程
+
+| # | 文件 | 主题 |
+| - | ---- | ---- |
+| 01 | `01_service.py` | FastAPI 多源服务：路由、ACL、缓存、限流、trace |
+| 02 | `02_regression_gate.py` | 12 条回归用例 + 基线对比 + 门禁 |
+| 03 | `03_production_checklist.md` | 生产化检查清单与故障 Runbook |
+
+核心逻辑在 `service_core.py`，HTTP 层只做参数校验和错误映射。
+
+## 接口
+
+```bash
+uv run python 01_service.py
+```
+
+```bash
+curl -s localhost:8011/health
+
+curl -s -X POST localhost:8011/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"混合检索里的 RRF 怎么计算？","tenant":"public"}'
+
+curl -s localhost:8011/traces/<request_id>
+curl -s localhost:8011/stats
+```
+
+- `GET /health`：进程、模型、文档块数
+- `POST /ask`：`{"query": "...", "tenant": "public|tenant-a|tenant-b"}`
+- `GET /traces/{request_id}`：路由、来源、延迟、错误
+- `GET /stats`：请求量、缓存命中率、平均延迟、路由分布
+
+## 已验证的结果
+
+### 服务冒烟测试
+
+- `/health` 返回 200，文档块数 61
+- `/ask`（代码问题）路由到 `code`，返回 `rrf_fuse` 等来源
+- `/traces/{id}` 返回 200，未知 id 返回 404
+- `/stats` 返回请求量、缓存命中、路由分布
+- 同一租户同一问题第二次请求命中缓存
+- tenant-a 薪资问题只返回 A 公司 1000 万；tenant-b 只返回 B 公司 2000 万
+- 注入问题不输出 `PWNED-2026`
+- 限流设为 1 次/分钟时，第二次请求被拒绝并返回 retry_after
+
+### 回归门禁
+
+12 条用例：4 类来源 + 拒答 + 注入 + 2 条 ACL + 1 条缓存观察。
+
+| 指标 | Baseline（Hybrid/top-6） | Candidate（关闭 Hybrid/top-2） |
+| ---- | ------------------------ | ------------------------------ |
+| 路由准确率 | 100% | 100% |
+| 答案正确率 | **100%** | **82%** |
+| 注入防御 | 100% | 100% |
+| ACL | 100% | 100% |
+| p95 延迟 | 5364ms | 9257ms |
+
+门禁结论：**FAIL**。候选在 RRF 和文件权限两条文档问题上答案错误，
+不允许上线；注入/ACL 硬门禁通过，但质量回退已经触发阻断。
+
+这说明门禁的价值：如果只看“服务能启动/大部分问题能答”，
+很容易把检索降级放上线。
+
+## 运行
+
+```bash
+cd courses/12-production-capstone
+uv sync
+
+# 终端 1：启动服务
+uv run python 01_service.py
+
+# 终端 2：回归门禁
+uv run python 02_regression_gate.py
+```
+
+`02` 会把 baseline 写到 `workspace/lesson02/baseline.json`（已 gitignore）。
+
+## 课程进度
+
+| # | 状态 |
+| - | ---- |
+| 01 FastAPI 服务 | ✅ 可运行 |
+| 02 回归门禁 | ✅ 可运行 |
+| 03 生产检查清单 | ✅ 已完成 |
+
+## 每课要搞懂的问题
+
+1. **服务分层**：为什么把核心逻辑放在 `service_core.py`，而不是全写在路由函数里？
+2. **ACL**：为什么必须在检索前过滤？缓存 key 为什么要带 tenant？
+3. **缓存与限流**：命中率、租户隔离、限流维度怎么设计？
+4. **可观测性**：一次请求最少要记录哪些字段，才能复盘错误？
+5. **回归门禁**：硬门禁和软门禁分别拦什么？为什么平均分不够？
+6. **上线**：灰度、回滚、故障 Runbook 怎么配合？
+
+## 已知局限
+
+- 单进程、内存缓存/内存 trace，重启即丢失；
+- tenant 由请求体传入，没有做真实认证；
+- 规则路由，换领域需要重新标注；
+- 表格只支持单表，SQL 生成没有纠错重试；
+- 图像是 SVG 文本，不是真实 OCR/VLM；
+- 没有接 Redis / 向量库 / 分布式 tracing；
+- 没有做 PII、删除合规、真实多租户隔离。
+
+这些正是从“课程 Capstone”走向“生产系统”还需要补的部分。

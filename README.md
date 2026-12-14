@@ -19,6 +19,7 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 | 09 | [courses/09-rag-retrieval-quality](courses/09-rag-retrieval-quality/) | RAG 数据与检索质量：PDF/表格解析 → 进阶分块 → RAPTOR → 重排/MMR → 稀疏/后期交互 → 向量索引 | 6/6 课可运行 + 视觉检索笔记 | PDF 工具 + qwen3 模型 + numpy |
 | 10 | [courses/10-adaptive-rag-reliability](courses/10-adaptive-rag-reliability/) | 自适应 RAG 与安全：查询路由 → 分解 → Self-RAG/CRAG → 对话记忆 → 上下文压缩 → 注入/ACL | 6/6 课可运行 + 清单 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 11 | [courses/11-domain-rag-capstone](courses/11-domain-rag-capstone/) | 领域 RAG 与 Capstone：代码符号 → 表格 SQL → 多模态 caption/OCR → 管道契约 → 多源助手 | 5/5 课可运行 + 框架笔记 | 复用 qwen3:8b + qwen3-embedding:0.6b + sqlite3 |
+| 12 | [courses/12-production-capstone](courses/12-production-capstone/) | 生产化 Capstone：多源 FastAPI 服务 → ACL/缓存/限流 → trace → 回归门禁 | 2/2 课可运行 + 清单 | FastAPI :8011 + qwen3 |
 
 ## RAG 全栈地图
 
@@ -117,10 +118,10 @@ flowchart TB
 | Agentic / 工具 | 自主检索与工具 | ReAct、Agentic RAG、Self-RAG、CRAG、FLARE、IRCoT、MCP | Agent loop、Agentic RAG、MCP、planner/supervisor、Self-RAG/CRAG（10） | P0：Adaptive-RAG、FLARE/IRCoT、工具检索、并行编排 |
 | 记忆 / 长上下文 | 记住还是放下？ | MemGPT/Letta、Mem0/Zep、LLMLingua、长上下文、context engineering | 截断/摘要、LLM Wiki、对话记忆/抽取压缩（10） | P0/P1：长期记忆、LLMLingua、长上下文对比 |
 | 评测 | 好不好？ | hit@k/MRR/nDCG、BEIR/MTEB/KILT、RAGAS/TruLens/DeepEval、CRUD-RAG/FRAMES/MultiHop-RAG | 自建检索/答案/judge/回归、BEIR 风格、RAGAS 风格、在线 A/B 模拟（05） | P0：公开基准实测、人工校准；P1：TruLens/DeepEval |
-| 生产 / 可观测 | 能上线吗？ | trace、cost、gate、FastAPI、限流、缓存、GPU 批处理 | trace/cost/regression/FastAPI | P1：向量库运维、批处理、缓存、多租户 |
+| 生产 / 可观测 | 能上线吗？ | trace、cost、gate、FastAPI、限流、缓存、GPU 批处理 | trace/cost/regression/FastAPI、多源服务/ACL/缓存/限流（12） | P1：向量库运维、GPU 批处理、分布式 trace/多租户 |
 | 更新 / 版本化 | 数据变了怎么办？ | incremental indexing、upsert/delete、blue-green、CRUD tests、lineage | Course 07 全部 | P1：图/本体增量、权限与删除合规 |
 | 自进化 / RSI | 系统能改自己吗？ | RSI-Env、Self-Evolving Harness、MetaRSI、CoRSI | 版本化产物、harness 变异、本体演化、RSI loop | P2：LLM 自动提案、自动改 harness、评测器演化 |
-| 安全 / 权限 | 可信吗？ | 间接提示注入、RAG poisoning、ACL、多租户、PII、删除合规 | 生产检查清单、注入 demo、ACL 过滤（10） | P0：投毒、PII、删除合规、多租户隔离 |
+| 安全 / 权限 | 可信吗？ | 间接提示注入、RAG poisoning、ACL、多租户、PII、删除合规 | 生产检查清单、注入 demo、ACL 过滤（10）、服务级 ACL/限流（12） | P0：投毒、PII、删除合规、真实认证 |
 | 多模态 / 领域 | 非文本场景 | PDF/图表/图片/视频/音频、代码 RAG、SQL/表格 RAG | 代码符号级更新、PDF/表格（09）、ColPali 笔记、代码/表格/caption-OCR/Capstone（11） | P1：真实 OCR/VLM、SQL 多表、代码调用图、RAFT |
 | 框架 / 生态 | 用什么工具？ | LangChain、LlamaIndex、Haystack、DSPy、RAGFlow、Dify | 刻意手写、最小契约、框架对比笔记（11） | P1：框架实测（LangChain/LlamaIndex/Haystack） |
 
@@ -133,7 +134,7 @@ flowchart TB
 | P0 | cross-encoder rerank、MMR、self-query | 排序与过滤是精度的关键 | 🟡 MMR/self-query 完成；cross-encoder 待补 |
 | P0 | 查询分解、Adaptive-RAG 路由 | 多跳与混合难度查询的基础 | 🟡 路由/分解完成（10）；Adaptive-RAG 待补 |
 | P0 | Self-RAG、CRAG、Adaptive-RAG | 让检索知进退，减少无效检索 | 🟡 Self-RAG/CRAG 完成（10）；Adaptive-RAG 待补 |
-| P0 | RAG 安全：间接注入、投毒、ACL | 上线前必须处理 | 🟡 间接注入/ACL 完成（10）；投毒/PII/删除待补 |
+| P0 | RAG 安全：间接注入、投毒、ACL | 上线前必须处理 | 🟡 间接注入/ACL 完成（10）、服务级 ACL/限流（12）；投毒/PII/删除待补 |
 | P0 | 标准评测：BEIR/MTEB/RAGAS + 在线 A/B | 从“自建指标”走向可横向比较 | ✅ 05 完成迷你 BEIR/RAGAS/A-B 模拟 |
 | P1 | SPLADE、ColBERT、ColPali | 检索模型与多模态检索的进阶路线 | 🟡 SPLADE-lite/句级 MaxSim/ColPali 笔记；真模型待补 |
 | P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 | 🟡 对话记忆/抽取压缩完成（10）；长期记忆/LLMLingua 待补 |
@@ -167,4 +168,5 @@ flowchart TB
 - **Course 09：RAG 数据与检索质量** —— 已完成 6 课 + ColPali 笔记：PDF/表格解析、Parent-child/Contextual、RAPTOR、LLM rerank/MMR/self-query、SPLADE-lite/句级 MaxSim、IVF/PQ；结果见课程 README。
 - **Course 10：自适应 RAG、可靠性与安全** —— 已完成 6 课 + 清单：查询路由、查询分解、Self-RAG/CRAG、对话记忆、上下文压缩、间接注入与 ACL；结果见课程 README。
 - **Course 11：领域 RAG 与 Capstone** —— 已完成 5 课 + 框架笔记：代码 AST 符号检索、表格 text-to-SQL、多模态 caption/OCR、管道契约、多源 Capstone；结果见课程 README。
-- **核心课程 01–11 已完成**。后续按 P1/P2 选做：公开基准实测、真实框架对比、生产化与更多领域数据。
+- **Course 12：生产化 Capstone** —— 已完成 2 课 + 清单：多源 FastAPI 服务、ACL/缓存/限流、trace/stats、12 条回归门禁；结果见课程 README。
+- **核心课程 01–12 已完成**。后续按 P1/P2 选做：公开基准实测、真实框架对比、分布式部署与更多领域数据。

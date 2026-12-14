@@ -1,0 +1,17 @@
+[
+  {
+    "id": "rag_flow",
+    "path": "assets/rag_flow.svg",
+    "caption": "RAG 流程图，展示文档、分块、检索、生成四个步骤。"
+  },
+  {
+    "id": "budget_chart",
+    "path": "assets/budget_chart.svg",
+    "caption": "2025 年季度预算柱状图，包含 Q1 到 Q4 的数值。"
+  },
+  {
+    "id": "architecture",
+    "path": "assets/architecture.svg",
+    "caption": "RAG 系统三层架构图，包含数据层、检索层和生成层。"
+  }
+]

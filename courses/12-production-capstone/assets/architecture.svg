@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="360" viewBox="0 0 560 360">
+  <rect x="10" y="10" width="540" height="340" rx="12" fill="#f8fafc" stroke="#334155"/>
+  <text x="30" y="45" font-size="20" fill="#0f172a">RAG 系统架构</text>
+  <rect x="60" y="70" width="440" height="70" rx="8" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="230" y="112" font-size="20" fill="#1e3a8a">数据层</text>
+  <rect x="60" y="160" width="440" height="70" rx="8" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="230" y="202" font-size="20" fill="#14532d">检索层</text>
+  <rect x="60" y="250" width="440" height="70" rx="8" fill="#fee2e2" stroke="#dc2626"/>
+  <text x="230" y="292" font-size="20" fill="#7f1d1d">生成层</text>
+</svg>

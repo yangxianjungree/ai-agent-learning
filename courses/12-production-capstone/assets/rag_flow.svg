@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180">
+  <rect x="10" y="10" width="700" height="160" rx="12" fill="#f5f7fb" stroke="#334155"/>
+  <text x="30" y="40" font-size="20" fill="#0f172a">RAG 流程</text>
+  <rect x="30" y="70" width="130" height="60" rx="8" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="70" y="105" font-size="18" fill="#1e3a8a">文档</text>
+  <rect x="200" y="70" width="130" height="60" rx="8" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="240" y="105" font-size="18" fill="#14532d">分块</text>
+  <rect x="370" y="70" width="130" height="60" rx="8" fill="#fef3c7" stroke="#d97706"/>
+  <text x="410" y="105" font-size="18" fill="#78350f">检索</text>
+  <rect x="540" y="70" width="130" height="60" rx="8" fill="#fee2e2" stroke="#dc2626"/>
+  <text x="580" y="105" font-size="18" fill="#7f1d1d">生成</text>
+  <text x="30" y="155" font-size="14" fill="#475569">文档 → 分块 → 检索 → 生成，共四个步骤。</text>
+</svg>
