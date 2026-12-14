@@ -49,6 +49,7 @@ uv sync
 | 13 | `13_long_context_compare.py` | 长上下文：Full / Truncation / 压缩 / RAG |
 | 14 | `14_trained_classifier.py` | Adaptive-RAG 训练型复杂度分类器：合成数据 + softmax 回归 |
 | 15 | `15_memgpt_style_memory.py` | MemGPT/Letta 风格分层记忆：core + archival + 事实更新 |
+| 16 | `16_active_learning.py` | 主动学习：Random vs 不确定性 vs 多样性采样 |
 
 ## 已验证的结果
 
@@ -313,6 +314,25 @@ ACL 必须在检索前过滤，不能先召回再在 prompt 里删。
   也受小样本和模型波动影响；
 - 生产还要接 Letta/Mem0 等实际框架，或补齐记忆隔离、删除、过期与冲突检测。
 
+### Lesson 16：主动学习
+
+合成池 102 条（请求 40/类），留出测试集 45 条，未标注池 57 条；
+特征与 softmax 回归复用 Lesson 14，每个策略跑 5 个种子：
+
+| 策略 | 预算=6 | 预算=12 | 预算=18 | 预算=24 |
+| ---- | ------ | ------- | ------- | ------- |
+| Random | 79.6% ± 5.5% | 83.6% ± 3.9% | 89.3% ± 2.9% | 90.7% ± 3.3% |
+| Uncertainty（熵） | 79.6% ± 5.5% | 91.1% ± 2.4% | 92.0% ± 1.8% | **93.8% ± 0.9%** |
+| Diversity（max-min） | 79.6% ± 5.5% | **91.6% ± 1.7%** | **93.3% ± 0.0%** | 93.3% ± 0.0% |
+
+结论：
+
+- 同样标注 12 条，主动学习比随机高约 7.5–8.0pp；
+- 预算 24 条时 Uncertainty 93.8% 最高，Diversity 93.3% 也很稳；
+- 初期（预算 6，即每类 2 条）三种策略采样相同，尚未分叉；
+- 合成数据类别边界清晰，真实场景仍要看标注成本、标注一致性和分布漂移；
+- 必须跑多种子并报告方差，避免用一次随机结果下结论。
+
 ## 运行
 
 ```bash
@@ -331,6 +351,7 @@ uv run python 12_long_term_memory.py
 uv run python 13_long_context_compare.py
 uv run python 14_trained_classifier.py
 uv run python 15_memgpt_style_memory.py
+uv run python 16_active_learning.py
 ```
 
 02 的查询分解结果会缓存到 `workspace/lesson02/`（已 gitignore）。
@@ -354,6 +375,7 @@ uv run python 15_memgpt_style_memory.py
 | 13 长上下文对比 | ✅ 可运行 |
 | 14 训练型分类器 | ✅ 可运行 |
 | 15 MemGPT 分层记忆 | ✅ 可运行 |
+| 16 主动学习 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -374,3 +396,5 @@ uv run python 15_memgpt_style_memory.py
     分类错误会怎样影响下游覆盖率和检索成本？
 15. **MemGPT 分层记忆**：core memory 和 archival memory 各放什么？
     记忆更新/冲突怎么处理？和全历史、滑动窗口相比成本与正确率如何？
+16. **主动学习**：不确定性采样和多样性采样分别适合什么阶段？
+    为什么必须跑多个随机种子比较学习曲线？
