@@ -53,6 +53,7 @@ uv sync
 | 02 | `02_regression_gate.py` | 11 条回归用例 + 基线对比 + 门禁 |
 | 03 | `03_production_checklist.md` | 生产化检查清单与故障 Runbook |
 | 04 | `04_auth.py` | Bearer token 认证、跨租户 trace/stats 隔离测试 |
+| 05 | `05_jwt_audit.py` | JWT（HS256/kid 轮换）、scope、审计哈希链、删除合规 |
 
 核心逻辑在 `service_core.py`，HTTP 层只做参数校验和错误映射。
 
@@ -108,6 +109,20 @@ curl -s localhost:8011/stats \
 - 本人可查 trace，跨租户/public 查私有 trace 返回 404；
 - `/stats` 按租户隔离。
 
+### JWT / 密钥轮换 / 审计（05_jwt_audit.py）
+
+23/23 项检查通过：
+
+- 合法 HS256 JWT 通过；过期、篡改 payload、`alg=none`、未知 `kid`、
+  错误 `aud`（即使签名有效）全部拒绝；
+- 通过 FastAPI 端到端：缺少 token 401、篡改/过期 401、缺 `ask` scope 403；
+- JWT 中的 tenant 决定 ACL：tenant-a 只看到 A 公司 1000，tenant-b 只看到 B 公司 2000；
+- 请求体伪造 tenant 无效；
+- 密钥轮换：旧 `k1` 在并存期可用，吊销后旧 token 401；`k2` 正常；
+- 审计日志：JSONL + 哈希链，篡改第 1 条可检测；不记录原始 token 和查询正文；
+- 删除接口按 tenant 清除 trace/cache/限流窗口；删除后同一问题缓存失效，
+  审计日志仍保持完整（删除事件只记计数，不记查询内容）。
+
 ### 回归门禁
 
 11 条用例：4 类来源共 7 条 + 拒答 1 条 + 注入 1 条 + ACL 2 条。
@@ -135,8 +150,9 @@ uv sync
 # 终端 1：启动服务
 uv run python 01_service.py
 
-# 终端 2：认证测试 / 回归门禁
+# 终端 2：认证测试 / 回归门禁 / JWT 与审计
 uv run python 04_auth.py
+uv run python 05_jwt_audit.py
 uv run python 02_regression_gate.py
 ```
 
@@ -150,6 +166,7 @@ uv run python 02_regression_gate.py
 | 02 回归门禁 | ✅ 可运行 |
 | 03 生产检查清单 | ✅ 已完成 |
 | 04 Bearer 认证 | ✅ 可运行 |
+| 05 JWT 与审计 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -160,17 +177,20 @@ uv run python 02_regression_gate.py
 5. **回归门禁**：硬门禁和软门禁分别拦什么？为什么平均分不够？
 6. **认证**：为什么 tenant 不能由请求体决定？trace/stats 怎么隔离？
 7. **上线**：灰度、回滚、故障 Runbook 怎么配合？
+8. **JWT 与审计**：为什么要固定算法白名单、校验 aud/iss/exp、支持 kid 轮换？
+   审计哈希链能防什么、不能防什么？删除请求要清理哪些数据？
 
 ## 已知局限
 
 - 单进程、内存缓存/内存 trace，重启即丢失；
-- 使用 demo Bearer token（默认/环境变量映射），不是 JWT/OIDC；
-  没有 token 过期、吊销、审计和密钥管理；
+- `01_service.py` 仍使用 demo Bearer token（默认/环境变量映射）；
+  JWT/scope/审计/删除合规在 `05_jwt_audit.py` 中独立演示，尚未替换主服务认证；
+  生产还需要成熟 OIDC/JWT 库、KMS、token 吊销、刷新 token 和完整合规审计；
 - 规则路由，换领域需要重新标注；
 - 表格只支持单表，SQL 生成没有纠错重试；
 - 图像是 SVG 文本，不是真实 OCR/VLM；
 - 没有接 Redis / 向量库 / 分布式 tracing；
-- PII/删除合规在 Course 10 demo 里做了，尚未接进本服务；
+- PII 脱敏在 Course 10 demo 里做了，尚未接进本服务；删除合规在 05 中演示了 trace/cache/限流窗口清理；
 - 多租户隔离是应用层过滤，不是物理分区。
 
 这些正是从“课程 Capstone”走向“生产系统”还需要补的部分。
