@@ -41,6 +41,7 @@ uv run python evaluate.py             # BM25
 uv run python embed_scifact.py        # Dense 向量，首次较慢
 uv run python evaluate_dense_hybrid.py
 uv run python evaluate_bm25f_rm3.py    # 字段权重 + 查询扩展
+uv run python llm_rerank.py            # 本地 qwen3 listwise rerank
 ```
 
 流程：
@@ -100,6 +101,22 @@ Hybrid 的 train 子集权重搜索：
 - 经典 IR 增强把 BM25 从 0.6602 提到 0.6728（+1.3pp），
   但仍低于 Dense（0.7062）和 Hybrid（0.7200）。
 
+### LLM rerank
+
+用本地 qwen3 对 Hybrid top-10 做 listwise 重排，前 40 条 test 查询：
+
+| 方案 | nDCG@10 | MRR@10 |
+| ---- | ------- | ------ |
+| Hybrid | 0.7078 | 0.6575 |
+| Hybrid + qwen3 rerank | 0.7063 | 0.6576 |
+
+- nDCG@10 差值 **-0.0015**，基本没有增益；
+- 40 条查询约 250s，单条约 6.3s，成本远高于收益；
+- 原因：qwen3 不是专门的 cross-encoder reranker，listwise 排序也没有在
+  SciFact 上训练/调 prompt；Hybrid top-10 已经很强。
+- 结论：LLM rerank 不是免费午餐；生产应优先考虑训练好的
+  cross-encoder，或只对 top-20 做轻量重排。
+
 ## 解读
 
 - **Dense 明显强于 BM25**：nDCG@10 从 0.6602 提到 0.7062（+4.6pp）；
@@ -123,6 +140,7 @@ BEIR 论文 SciFact BM25 nDCG@10 约 **0.665**，本 demo 的 0.6602 已在同�
 
 - 只跑了一个数据集（SciFact），不能代表所有领域；
 - Dense 只用了一个 0.6B 模型，没有对比更大模型；
-- 没有 cross-encoder rerank、SPLADE、更大 embedding 模型；
+- 没有训练好的 cross-encoder rerank、SPLADE、更大 embedding 模型；
+- LLM rerank 只跑了 40 条查询，未做 prompt/模型调优；
 - BM25 没有 stemming，Dense 没有做文档/查询对称性调优；
 - qrels 是 BEIR 标准标注，但 SciFact 偏科学事实核查。
