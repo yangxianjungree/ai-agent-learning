@@ -18,6 +18,7 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 | 08 | [courses/08-self-evolving-agents](courses/08-self-evolving-agents/) | 自进化 Agent 与 RSI：版本化产物 → harness 变异 → 本体演化 → 评测门禁与回滚 | 4/4 课可运行 | 复用 qwen3-embedding:0.6b |
 | 09 | [courses/09-rag-retrieval-quality](courses/09-rag-retrieval-quality/) | RAG 数据与检索质量：PDF/表格解析 → 进阶分块 → RAPTOR → 重排/MMR → 稀疏/后期交互 → 向量索引 | 6/6 课可运行 + 视觉检索笔记 | PDF 工具 + qwen3 模型 + numpy |
 | 10 | [courses/10-adaptive-rag-reliability](courses/10-adaptive-rag-reliability/) | 自适应 RAG 与安全：查询路由 → 分解 → Self-RAG/CRAG → 对话记忆 → 上下文压缩 → 注入/ACL | 6/6 课可运行 + 清单 | 复用 qwen3:8b + qwen3-embedding:0.6b |
+| 11 | [courses/11-domain-rag-capstone](courses/11-domain-rag-capstone/) | 领域 RAG 与 Capstone：代码符号 → 表格 SQL → 多模态 caption/OCR → 管道契约 → 多源助手 | 5/5 课可运行 + 框架笔记 | 复用 qwen3:8b + qwen3-embedding:0.6b + sqlite3 |
 
 ## RAG 全栈地图
 
@@ -120,8 +121,8 @@ flowchart TB
 | 更新 / 版本化 | 数据变了怎么办？ | incremental indexing、upsert/delete、blue-green、CRUD tests、lineage | Course 07 全部 | P1：图/本体增量、权限与删除合规 |
 | 自进化 / RSI | 系统能改自己吗？ | RSI-Env、Self-Evolving Harness、MetaRSI、CoRSI | 版本化产物、harness 变异、本体演化、RSI loop | P2：LLM 自动提案、自动改 harness、评测器演化 |
 | 安全 / 权限 | 可信吗？ | 间接提示注入、RAG poisoning、ACL、多租户、PII、删除合规 | 生产检查清单、注入 demo、ACL 过滤（10） | P0：投毒、PII、删除合规、多租户隔离 |
-| 多模态 / 领域 | 非文本场景 | PDF/图表/图片/视频/音频、代码 RAG、SQL/表格 RAG | 代码符号级更新、PDF/表格（09）、ColPali 笔记 | P0/P1：代码 RAG、SQL/表格 RAG、ColPali 实作 |
-| 框架 / 生态 | 用什么工具？ | LangChain、LlamaIndex、Haystack、DSPy、RAGFlow、Dify | 刻意手写，不用框架 | P1：框架对比（不重写机制） |
+| 多模态 / 领域 | 非文本场景 | PDF/图表/图片/视频/音频、代码 RAG、SQL/表格 RAG | 代码符号级更新、PDF/表格（09）、ColPali 笔记、代码/表格/caption-OCR/Capstone（11） | P1：真实 OCR/VLM、SQL 多表、代码调用图、RAFT |
+| 框架 / 生态 | 用什么工具？ | LangChain、LlamaIndex、Haystack、DSPy、RAGFlow、Dify | 刻意手写、最小契约、框架对比笔记（11） | P1：框架实测（LangChain/LlamaIndex/Haystack） |
 
 ### 候选扩展优先级
 
@@ -137,7 +138,7 @@ flowchart TB
 | P1 | SPLADE、ColBERT、ColPali | 检索模型与多模态检索的进阶路线 | 🟡 SPLADE-lite/句级 MaxSim/ColPali 笔记；真模型待补 |
 | P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 | 🟡 对话记忆/抽取压缩完成（10）；长期记忆/LLMLingua 待补 |
 | P1 | 向量库、索引算法、GPU 服务 | 从本地 demo 走向生产 | 🟡 IVF/PQ 完成；HNSW/FAISS/GPU 待补 |
-| P1 | 代码 RAG、SQL/表格 RAG、RAFT | 领域落地的高频需求 | ⬜ 待做（Course 11） |
+| P1 | 代码 RAG、SQL/表格 RAG、RAFT | 领域落地的高频需求 | 🟡 代码/表格/多模态 Capstone 完成（11）；RAFT/真实视觉模型待补 |
 | P2 | LightRAG/HippoRAG/Neo4j、合成数据、主动学习 | 更复杂的图与数据飞轮 | ⬜ 待做（P2） |
 | P2 | LLM 自动提出变异、自动改 harness | 更激进的 RSI，风险也更高 | ⬜ 待做（P2） |
 
@@ -165,4 +166,5 @@ flowchart TB
 - **Course 08：自进化 Agent 与 RSI** —— 已完成：版本化产物、harness 变异与评测门禁、本体演化与迁移、policy 隔离与回滚。
 - **Course 09：RAG 数据与检索质量** —— 已完成 6 课 + ColPali 笔记：PDF/表格解析、Parent-child/Contextual、RAPTOR、LLM rerank/MMR/self-query、SPLADE-lite/句级 MaxSim、IVF/PQ；结果见课程 README。
 - **Course 10：自适应 RAG、可靠性与安全** —— 已完成 6 课 + 清单：查询路由、查询分解、Self-RAG/CRAG、对话记忆、上下文压缩、间接注入与 ACL；结果见课程 README。
-- **下一阶段**：新增 Course 11（代码/表格/多模态、框架对比、Capstone）。
+- **Course 11：领域 RAG 与 Capstone** —— 已完成 5 课 + 框架笔记：代码 AST 符号检索、表格 text-to-SQL、多模态 caption/OCR、管道契约、多源 Capstone；结果见课程 README。
+- **核心课程 01–11 已完成**。后续按 P1/P2 选做：公开基准实测、真实框架对比、生产化与更多领域数据。

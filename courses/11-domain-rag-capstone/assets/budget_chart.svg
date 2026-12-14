@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320">
+  <rect x="10" y="10" width="620" height="300" rx="12" fill="#f8fafc" stroke="#334155"/>
+  <text x="30" y="45" font-size="20" fill="#0f172a">2025 年季度预算（万元）</text>
+  <line x1="70" y1="260" x2="600" y2="260" stroke="#94a3b8"/>
+  <rect x="100" y="200" width="80" height="60" fill="#60a5fa"/>
+  <text x="120" y="190" font-size="16" fill="#1e3a8a">Q1</text>
+  <text x="125" y="250" font-size="16" fill="#1e3a8a">120</text>
+  <rect x="230" y="170" width="80" height="90" fill="#34d399"/>
+  <text x="250" y="160" font-size="16" fill="#065f46">Q2</text>
+  <text x="255" y="220" font-size="16" fill="#065f46">150</text>
+  <rect x="360" y="140" width="80" height="120" fill="#fbbf24"/>
+  <text x="380" y="130" font-size="16" fill="#78350f">Q3</text>
+  <text x="385" y="190" font-size="16" fill="#78350f">180</text>
+  <rect x="490" y="110" width="80" height="150" fill="#f87171"/>
+  <text x="510" y="100" font-size="16" fill="#7f1d1d">Q4</text>
+  <text x="515" y="160" font-size="16" fill="#7f1d1d">210</text>
+</svg>
