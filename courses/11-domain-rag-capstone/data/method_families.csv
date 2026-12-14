@@ -1,0 +1,11 @@
+method,family,requires_gpu,notes
+BM25,sparse,0,词面匹配基线
+Dense,dense,0,单路向量检索
+Hybrid,hybrid,0,BM25 与 Dense 融合
+BM25+RM3,sparse,0,伪相关反馈扩展
+Dense+rerank,dense,1,向量召回后重排
+Hybrid+rerank,hybrid,1,混合召回后重排
+SAG2-lite,sparse,0,词项扩展与本地证据评分
+RAPTOR,hierarchical,1,层级摘要树
+Contextual,chunking,0,上下文前缀增强分块
+GraphRAG,graph,1,实体关系图与社区摘要

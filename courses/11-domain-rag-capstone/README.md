@@ -18,6 +18,7 @@
 - `eval_queries.json`：16 条 gold 查询
 - `codebase/mini_rag/`：一个小型 Python 代码库（BM25、RRF、分块、管道）
 - `data/metrics.csv`：10 行检索指标表
+- `data/method_families.csv`：10 行方法类别/GPU 关联表（多表 SQL 用）
 - `data/images.json` + `assets/*.svg`：3 张合成图（流程图、预算图、架构图）
 - `rag_common.py` / `dense_retrieval.py` / `domain_utils.py`：检索与领域工具
 
@@ -43,6 +44,8 @@ uv sync
 | 05 | `05_capstone.py` | 多源 RAG：文档/代码/表格/图像路由 |
 | 06 | `06_framework_notes.md` | 框架对比与 Capstone 复盘 |
 | 07 | `07_raft.py` | RAFT 风格 SFT 数据构造 + 干扰文档 prompt 级对照 |
+| 08 | `08_multitable_sql.py` | 多表 SQL RAG：JOIN、聚合、表名白名单、失败重试 |
+| 09 | `09_code_call_graph.py` | 代码调用图检索：AST 调用边、callers/callees/多跳 |
 
 ## 已验证的结果
 
@@ -134,6 +137,43 @@ trace、成本预算、缓存和回归评测。
 - 未实际微调 qwen3:8b（本机资源有限），SFT JSONL 保存在
   `workspace/lesson07/raft_dataset.jsonl`，可直接接入 LoRA/SFT 流程。
 
+### Lesson 08：多表 SQL RAG
+
+`metrics` + `method_families` 两表通过 `method` 关联，6 条问题覆盖 JOIN、过滤、
+GROUP BY/AVG、排序、跨表条件：
+
+| 策略 | 正确率 |
+| ---- | ------ |
+| Naive text RAG（两表行混合 BM25 top-3） | 0% |
+| SQL RAG（多表 schema + 重试） | **100%** |
+
+- 安全校验：`DROP`、多语句、`sqlite_master` 全被拒绝；
+  只读连接 + SELECT-only + 表名白名单 + 自动 `LIMIT 20`；
+- 1 条聚合查询首次生成 `m.metrics.MRR` 错误，第二次带错误反馈重试后成功；
+- 暴露一个评测细节：只检查方法名时，模型多编了一个错误 MRR 也没被发现，
+  把数值加入关键词后才发现并修正，说明答案评测要检查数值与约束。
+
+### Lesson 09：代码调用图
+
+对 `codebase/mini_rag` 建 AST 调用图（9 个符号、3 条边）：
+
+```text
+pipeline.Retriever.search -> bm25.BM25.top_k -> bm25.BM25.score
+chunking.chunk_text -> chunking.split_sentences
+```
+
+7 条调用关系问题：
+
+| 策略 | 正确率 | 平均上下文 |
+| ---- | ------ | ---------- |
+| Flat BM25 符号 top-3 | 57% | 956.1 字符 |
+| 调用图扩展（caller/callee + 2 跳下游） | **100%** | 1383.7 字符 |
+
+- Flat BM25 会把 `Retriever.search` 依赖的 `top_k` 误答成 `score`
+  （因为 `score` 出现在检索结果里），也会把间接调用答成“不知道”；
+- 调用图把边显式放进上下文后，直接/反向/2 跳调用都能答对；
+- 代价是上下文变长约 45%，且 AST 静态分析无法覆盖动态分发、别名、反射和跨语言调用。
+
 ## 运行
 
 ```bash
@@ -144,6 +184,8 @@ uv run python 03_multimodal_caption_rag.py
 uv run python 04_pipeline_contract.py
 uv run python 05_capstone.py
 uv run python 07_raft.py
+uv run python 08_multitable_sql.py
+uv run python 09_code_call_graph.py
 ```
 
 ## 课程进度
@@ -157,6 +199,8 @@ uv run python 07_raft.py
 | 05 Capstone | ✅ 可运行 |
 | 06 框架笔记 | ✅ 已完成 |
 | 07 RAFT 数据与干扰实验 | ✅ 可运行 |
+| 08 多表 SQL RAG | ✅ 可运行 |
+| 09 代码调用图 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -168,3 +212,7 @@ uv run python 07_raft.py
 6. **Capstone**：多源路由、统一引用、权限和失败回退怎么设计？
 7. **RAFT**：RAFT 训练样本里为什么要放干扰文档和带引用的推理链？
    为什么只改 prompt 不能替代微调？引用正确率怎么评测？
+8. **多表 SQL**：为什么多表 JOIN 需要把 schema 和关联键交给模型？
+   SQL 执行失败为什么要带错误反馈重试？表名白名单防什么？
+9. **调用图**：AST 调用图能回答哪些符号检索答不了的问题？
+   它为什么会漏边？调用图扩展的上下文成本怎么控制？
