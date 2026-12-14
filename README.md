@@ -12,7 +12,7 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 | 02 | [courses/02-rag-from-scratch](courses/02-rag-from-scratch/) | 从零手写 RAG：BM25 → 向量检索 → 分块评测 → 混合重排 → Agentic RAG → 答案评测 | 6/6 demo 可运行 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 03 | [courses/03-rag-evolution](courses/03-rag-evolution/) | RAG 演进史：Naive → Advanced → GraphRAG → 本体/AutoRAG/Agentic → LLM Wiki → SAG2-lite | 9/9 课已完成 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 04 | [courses/04-mcp-multi-agent](courses/04-mcp-multi-agent/) | MCP 与多 Agent：手写 MCP 子集 → tools/resources/prompts → 规划者-执行者 → 主管-评审 | 4/4 课可运行 | 复用 qwen3:8b |
-| 05 | [courses/05-evaluation](courses/05-evaluation/) | 评测与对比：检索指标 → 答案评测 → 评审可靠性 → 单/多 Agent 对比 | 4/4 课可运行 | 复用 qwen3:8b + qwen3-embedding:0.6b |
+| 05 | [courses/05-evaluation](courses/05-evaluation/) | 评测与对比：检索指标 → 答案评测 → 评审可靠性 → 多 Agent 对比 → BEIR/RAGAS → 在线 A/B | 7/7 课可运行 + 指南 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 06 | [courses/06-production](courses/06-production/) | 生产化与可观测性：追踪 → 成本/延迟 → 回归门禁 → 故障注入 → HTTP 服务 | 5/5 课可运行 | 复用 qwen3:8b + FastAPI |
 | 07 | [courses/07-incremental-rag](courses/07-incremental-rag/) | 增量索引与知识更新：变更检测 → 增量构建 → CRUD 测试 → 蓝绿切换 → 代码符号 | 5/5 课可运行 | 复用 qwen3-embedding:0.6b |
 | 08 | [courses/08-self-evolving-agents](courses/08-self-evolving-agents/) | 自进化 Agent 与 RSI：版本化产物 → harness 变异 → 本体演化 → 评测门禁与回滚 | 4/4 课可运行 | 复用 qwen3-embedding:0.6b |
@@ -114,7 +114,7 @@ flowchart TB
 | 图 / 本体 / 层级 | 关系型知识 | GraphRAG、LightRAG、HippoRAG、RAPTOR、Ontology、Neo4j | GraphRAG mini、Ontology/严格本体、RAPTOR（09） | P1：LightRAG/HippoRAG、图数据库、增量图 |
 | Agentic / 工具 | 自主检索与工具 | ReAct、Agentic RAG、Self-RAG、CRAG、FLARE、IRCoT、MCP | Agent loop、Agentic RAG、MCP、planner/supervisor | **P0**：Self-RAG/CRAG/Adaptive、工具检索、并行编排 |
 | 记忆 / 长上下文 | 记住还是放下？ | MemGPT/Letta、Mem0/Zep、LLMLingua、长上下文、context engineering | 截断/摘要、LLM Wiki | P0/P1：记忆、压缩、长上下文对比 |
-| 评测 | 好不好？ | hit@k/MRR/nDCG、BEIR/MTEB/KILT、RAGAS/TruLens/DeepEval、CRUD-RAG/FRAMES/MultiHop-RAG | 自建检索/答案/judge/回归 | **P0**：标准基准、在线 A/B、人工校准 |
+| 评测 | 好不好？ | hit@k/MRR/nDCG、BEIR/MTEB/KILT、RAGAS/TruLens/DeepEval、CRUD-RAG/FRAMES/MultiHop-RAG | 自建检索/答案/judge/回归、BEIR 风格、RAGAS 风格、在线 A/B 模拟（05） | P0：公开基准实测、人工校准；P1：TruLens/DeepEval |
 | 生产 / 可观测 | 能上线吗？ | trace、cost、gate、FastAPI、限流、缓存、GPU 批处理 | trace/cost/regression/FastAPI | P1：向量库运维、批处理、缓存、多租户 |
 | 更新 / 版本化 | 数据变了怎么办？ | incremental indexing、upsert/delete、blue-green、CRUD tests、lineage | Course 07 全部 | P1：图/本体增量、权限与删除合规 |
 | 自进化 / RSI | 系统能改自己吗？ | RSI-Env、Self-Evolving Harness、MetaRSI、CoRSI | 版本化产物、harness 变异、本体演化、RSI loop | P2：LLM 自动提案、自动改 harness、评测器演化 |
@@ -132,7 +132,7 @@ flowchart TB
 | P0 | 查询分解、Adaptive-RAG 路由 | 多跳与混合难度查询的基础 | ⬜ 待做（Course 10） |
 | P0 | Self-RAG、CRAG、Adaptive-RAG | 让检索知进退，减少无效检索 | ⬜ 待做（Course 10） |
 | P0 | RAG 安全：间接注入、投毒、ACL | 上线前必须处理 | ⬜ 待做（Course 10） |
-| P0 | 标准评测：BEIR/MTEB/RAGAS + 在线 A/B | 从“自建指标”走向可横向比较 | ⬜ 待做（Course 05 扩充） |
+| P0 | 标准评测：BEIR/MTEB/RAGAS + 在线 A/B | 从“自建指标”走向可横向比较 | ✅ 05 完成迷你 BEIR/RAGAS/A-B 模拟 |
 | P1 | SPLADE、ColBERT、ColPali | 检索模型与多模态检索的进阶路线 | 🟡 SPLADE-lite/句级 MaxSim/ColPali 笔记；真模型待补 |
 | P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 | ⬜ 待做（Course 10/11） |
 | P1 | 向量库、索引算法、GPU 服务 | 从本地 demo 走向生产 | 🟡 IVF/PQ 完成；HNSW/FAISS/GPU 待补 |
@@ -158,9 +158,9 @@ flowchart TB
 
 - **Course 03：RAG 演进史** —— 已完成 9 课：Advanced RAG、GraphRAG、Ontology、严格本体（domain/range + is_a 推理）、AutoRAG、Agentic RAG、LLM Wiki、SAG2-lite、演进时间线与选型决策表。
 - **Course 04：MCP 与多 Agent** —— 已完成：手写 MCP 子集（tools/resources/prompts）、planner-executor、supervisor-reviewer，以及多 Agent 成本笔记。
-- **Course 05：评测与对比** —— 已完成：检索指标、答案评测、LLM 评审可靠性、单 Agent vs 多 Agent 对比、评测设计指南。
+- **Course 05：评测与对比** —— 已完成 7 个代码课 + 指南：检索指标、答案评测、评审可靠性、单/多 Agent 对比、BEIR 风格 qrels/run、RAGAS 风格 context P/R/faithfulness、在线 A/B 与偷看模拟；结果见课程 README。
 - **Course 06：生产化与可观测性** —— 已完成：trace/span、成本延迟面板、回归门禁、故障注入、FastAPI 服务与生产检查清单。
 - **Course 07：增量索引与知识更新** —— 已完成：content_hash 变更检测、增量建索引、CRUD/回归测试、蓝绿切换与缓存失效、代码符号级更新。
 - **Course 08：自进化 Agent 与 RSI** —— 已完成：版本化产物、harness 变异与评测门禁、本体演化与迁移、policy 隔离与回滚。
 - **Course 09：RAG 数据与检索质量** —— 已完成 6 课 + ColPali 笔记：PDF/表格解析、Parent-child/Contextual、RAPTOR、LLM rerank/MMR/self-query、SPLADE-lite/句级 MaxSim、IVF/PQ；结果见课程 README。
-- **下一阶段**：扩 Course 05（BEIR/MTEB/RAGAS、在线 A/B）、新增 Course 10（查询路由/Self-RAG/CRAG、可靠性与安全）、Course 11（代码/表格/多模态、框架对比、Capstone）。
+- **下一阶段**：新增 Course 10（查询路由/Self-RAG/CRAG、可靠性与安全）、Course 11（代码/表格/多模态、框架对比、Capstone）。

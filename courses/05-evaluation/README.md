@@ -3,9 +3,11 @@
 系统化评测 RAG / Agent / 多 Agent 系统：
 
 - 检索指标：hit@k、MRR、nDCG、多跳覆盖率
-- 答案指标：忠实度、相关性、引用支持
+- 标准评测：BEIR 风格 qrels/run、nDCG@10、MAP、Recall@k
+- 答案指标：RAGAS 风格 context precision/recall、faithfulness、relevance
 - 评审可靠性：LLM-as-judge 的方差、偏差与规则校验
 - 多 Agent 对比：质量、调用次数、token、延迟
+- 在线评测：A/B、置信区间、护栏、SRM、样本量、偷看问题
 
 ## 语料与评测集
 
@@ -14,6 +16,7 @@
 - `data/`：16 篇中文 AI 主题文档
 - `eval_queries.json`：16 条查询，标注来源 + 章节 gold 文本
 - `rag_common.py` / `dense_retrieval.py`：分块、BM25、评测、embedding
+- `eval_utils.py`：新增课程共用的 LLM 调用、混合检索、上下文格式化
 
 ## 环境
 
@@ -33,7 +36,97 @@ uv sync
 | 02 | `02_answer_eval.py` | 答案评测：忠实度、相关性、引用检查 |
 | 03 | `03_judge_reliability.py` | 评审可靠性：多次评审、温度、规则校验 |
 | 04 | `04_multiagent_compare.py` | 单 Agent vs 规划者-执行者 vs 主管-评审 |
-| 05 | `05_eval_report.md` | 评测设计与回归门禁指南 |
+| 05 | `05_eval_report.md` | 评测设计、标准基准与回归门禁指南 |
+| 06 | `06_standard_retrieval_eval.py` | BEIR 风格 qrels/run、nDCG@10、MAP、文档级聚合 |
+| 07 | `07_ragas_style_eval.py` | RAGAS 风格：context P/R、faithfulness、relevance |
+| 08 | `08_online_ab.py` | 在线 A/B：CI、p 值、护栏、SRM、样本量、偷看 |
+
+## 已验证的结果
+
+### Lesson 06：标准检索评测
+
+迷你 BEIR：57 个块、16 条查询、每条查询 1 个相关块。
+
+块级评测：
+
+| 方法 | nDCG@10 | Recall@10 | MAP | MRR@10 |
+| ---- | ------- | --------- | --- | ------ |
+| BM25 | 0.815 | 100% | 0.756 | 0.756 |
+| Dense | 0.828 | 100% | 0.773 | 0.773 |
+| Hybrid | 0.826 | 100% | 0.768 | 0.768 |
+
+文档级评测（块分数按来源取 max 聚合）：
+
+| 方法 | nDCG@10 | Recall@10 | MAP | MRR@10 |
+| ---- | ------- | --------- | --- | ------ |
+| BM25 | 0.969 | 100% | 0.958 | 0.958 |
+| Dense | **1.000** | 100% | **1.000** | **1.000** |
+| Hybrid | 0.977 | 100% | 0.969 | 0.969 |
+
+结论：
+
+- 块级评测更严格，文档级评测会掩盖块内排序问题；
+- 本迷你集每条查询只有一个相关块，因此 MAP 与 MRR 数值相同；
+- 公开 BEIR/MTEB/KILT 不能直接和本迷你集比较，语料、分块、qrels 粒度都不同。
+
+### Lesson 07：RAGAS 风格评测
+
+4 条单跳问题，Hybrid top-6 + qwen3 生成答案：
+
+| 指标 | 平均值 |
+| ---- | ------ |
+| context precision | 0.45 |
+| context recall | 0.94 |
+| faithfulness | 1.00 |
+| answer relevance（LLM） | 1.00 |
+| answer relevance（embedding） | 0.87 |
+
+对照：
+
+- 故意编造的答案：faithfulness **0.00**，逐句归因能抓住；
+- 回避问题的答案：relevance LLM **0.20**、embedding **0.33**，明显低于正常答案；
+- 安全问题的 context recall 只有 0.75，缺失的参考要点是“提示词注入”，
+  说明检索上下文没有覆盖参考答案的全部要点。
+
+### Lesson 08：在线 A/B
+
+离线 hit@4：BM25 87.5%，Hybrid 93.8%（只有 1 条查询命中结果不同）。
+模拟每臂 5,000 次曝光：
+
+| 指标 | A = BM25 | B = Hybrid |
+| ---- | -------- | ---------- |
+| 任务成功率 | 57.76% | **62.28%** |
+| 绝对提升 | — | **+4.52pp** |
+| 95% CI（正态） | — | [+2.60pp, +6.44pp] |
+| 95% CI（bootstrap） | — | [+2.68pp, +6.48pp] |
+| 双侧 p 值 | — | **<0.0001** |
+
+护栏：
+
+| 指标 | A | B | 阈值 | 结论 |
+| ---- | - | - | ---- | ---- |
+| p95 延迟 | 617ms | 638ms | 700ms | PASS |
+| 相对成本（模拟） | 1.0 | 1.4 | 1.3 | **FAIL** |
+| 错误率 | 0.20% | 0.30% | 1% | PASS |
+
+分流检查：A=5,021 / B=4,979，SRM p=0.674，正常。
+
+样本量（基线 60%，α=0.05，power=0.8）：
+
+| 最小可检测提升 | 每臂样本 |
+| -------------- | -------- |
+| 1% | 37,513 |
+| 2% | 9,336 |
+| 3% | 4,129 |
+| 5% | 1,471 |
+
+偷看问题（A/A，真实无差异）：
+
+- 固定终点判显著：5.7%
+- 每 200 个样本偷看一次：17.7%
+
+结论：Hybrid 在统计上显著更好，但模拟成本护栏失败，
+不能直接上线；需要先优化 embedding 调用/缓存，或重新评估成本阈值。
 
 ## 运行
 
@@ -43,7 +136,12 @@ uv run python 01_retrieval_metrics.py
 uv run python 02_answer_eval.py
 uv run python 03_judge_reliability.py
 uv run python 04_multiagent_compare.py
+uv run python 06_standard_retrieval_eval.py
+uv run python 07_ragas_style_eval.py
+uv run python 08_online_ab.py
 ```
+
+Lesson 06 会把迷你 BEIR 与 run 文件写到 `workspace/lesson06/`（已 gitignore）。
 
 ## 课程进度
 
@@ -54,6 +152,9 @@ uv run python 04_multiagent_compare.py
 | 03 评审可靠性 | ✅ 可运行 |
 | 04 多 Agent 对比 | ✅ 可运行 |
 | 05 评测指南 | ✅ 已完成 |
+| 06 标准检索评测 | ✅ 可运行 |
+| 07 RAGAS 风格评测 | ✅ 可运行 |
+| 08 在线 A/B | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -61,4 +162,8 @@ uv run python 04_multiagent_compare.py
 2. **答案评测**：忠实度和相关性有什么区别？引用存在就等于引用正确吗？
 3. **评审可靠性**：同一个回答两次评审会一致吗？什么时候该用规则校验而不是 LLM？
 4. **多 Agent 对比**：多出来的调用换来了多少质量提升？延迟和成本是否值得？
-5. **评测设计**：如何避免在评测集上过拟合？回归门禁应该拦什么？
+5. **标准评测**：qrels/run 是什么？为什么块级和文档级会得出不同结论？
+6. **RAGAS**：context precision 和 context recall 分别衡量什么？
+   faithfulness 与 answer relevance 有什么区别？
+7. **在线 A/B**：统计显著为什么不一定能上线？护栏、SRM、偷看分别是什么坑？
+8. **评测设计**：如何避免在评测集上过拟合？回归门禁应该拦什么？
