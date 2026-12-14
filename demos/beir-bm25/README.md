@@ -43,6 +43,7 @@ uv run python evaluate_dense_hybrid.py
 uv run python evaluate_bm25f_rm3.py    # 字段权重 + 查询扩展
 uv run python llm_rerank.py            # 本地 qwen3 listwise rerank
 uv run python learned_rerank.py        # 特征 + 逻辑回归 reranker
+HF_ENDPOINT=https://hf-mirror.com uv run python cross_encoder_rerank.py  # 神经 reranker
 ```
 
 流程：
@@ -137,6 +138,24 @@ Hybrid 的 train 子集权重搜索：
   说明“排名 + 稠密分数”是主要信号；
 - 训练/推理成本远低于 LLM rerank，且可解释。
 
+### Neural cross-encoder rerank
+
+用 `sentence-transformers` + torch（Apple MPS）对 Hybrid top-20 做重排：
+
+| Reranker | nDCG@10 | MRR@10 | Recall@10 |
+| -------- | ------- | ------ | --------- |
+| Hybrid（无 rerank） | 0.7200 | 0.6835 | 0.8484 |
+| MiniLM-L6（MS MARCO） | 0.7047 | 0.6702 | 0.8394 |
+| **BGE-reranker-base** | **0.7212** | **0.6880** | **0.8494** |
+
+- MiniLM 反而下降 **-1.53pp**：MS MARCO 网页段落与 SciFact 科学摘要分布不匹配；
+- BGE-base 只提升 **+0.12pp**，MRR +0.45pp，基本在噪声边缘；
+- 两者都明显低于 feature-based learned reranker 的 **0.7315**；
+- BGE 在 MPS 上跑 300×20 对需要数分钟，推理成本不低。
+
+结论：**“神经 reranker”不等于“更好”**。模型领域匹配、候选深度、
+训练数据比“有没有 cross-encoder”更重要。
+
 ## 解读
 
 - **Dense 明显强于 BM25**：nDCG@10 从 0.6602 提到 0.7062（+4.6pp）；
@@ -152,17 +171,19 @@ BEIR 论文 SciFact BM25 nDCG@10 约 **0.665**，本 demo 的 0.6602 已在同�
 ## 环境
 
 - Python 3.14
-- `numpy`
+- `numpy`、`torch`、`sentence-transformers`
 - 本地 Ollama + `qwen3-embedding:0.6b`
+- 可选 `HF_ENDPOINT=https://hf-mirror.com` 下载 reranker
 - 可选 `HTTPS_PROXY` 仅用于下载数据
 
 ## 已知局限
 
 - 只跑了一个数据集（SciFact），不能代表所有领域；
 - Dense 只用了一个 0.6B 模型，没有对比更大模型；
-- 没有 neural cross-encoder、SPLADE、更大 embedding 模型；
+- 没有 SPLADE、更大 embedding 模型；
 - Learned reranker 只用 Hybrid top-20 候选和 9 个手工特征，
   上限受候选生成和特征质量限制；
+- Cross-encoder 只试了 MiniLM/BGE-base 两个模型，没有领域微调；
 - LLM rerank 只跑了 40 条查询，未做 prompt/模型调优；
 - BM25 没有 stemming，Dense 没有做文档/查询对称性调优；
 - qrels 是 BEIR 标准标注，但 SciFact 偏科学事实核查。

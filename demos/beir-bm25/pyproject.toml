@@ -5,4 +5,5 @@ description = "在 BEIR SciFact 上跑 BM25/Dense/Hybrid：真实 corpus/queries
 requires-python = ">=3.14"
 dependencies = [
     "numpy>=2.0",
+    "sentence-transformers>=6.0",
 ]
