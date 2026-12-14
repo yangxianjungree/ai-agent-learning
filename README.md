@@ -18,7 +18,7 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 | 08 | [courses/08-self-evolving-agents](courses/08-self-evolving-agents/) | 自进化 Agent 与 RSI：版本化产物 → harness 变异 → 本体演化 → LLM 提案变异 → 评测门禁与回滚 | 5/5 课可运行 + 守则 | 复用 qwen3-embedding:0.6b / qwen3:8b |
 | 09 | [courses/09-rag-retrieval-quality](courses/09-rag-retrieval-quality/) | RAG 数据与检索质量：PDF/表格解析 → 扫描件 OCR → 进阶分块 → RAPTOR → 重排/MMR → 稀疏/后期交互 → 向量索引 → FAISS HNSW → 解析工具笔记 | 8/8 课可运行 + 2 篇笔记 | PDF 工具 + macOS Vision OCR + qwen3 模型 + numpy + faiss-cpu |
 | 10 | [courses/10-adaptive-rag-reliability](courses/10-adaptive-rag-reliability/) | 自适应 RAG 与安全：查询路由 → 分解 → Self-RAG/CRAG → 对话记忆 → 上下文压缩 → 注入/ACL → Adaptive-RAG → 投毒/PII/删除 → step-back/RAG-Fusion → IRCoT/FLARE → 长期记忆 → 长上下文 → 训练分类器 → MemGPT 分层记忆 | 14/14 课可运行 + 清单 | 复用 qwen3:8b + qwen3-embedding:0.6b |
-| 11 | [courses/11-domain-rag-capstone](courses/11-domain-rag-capstone/) | 领域 RAG 与 Capstone：代码符号 → 表格 SQL → 多模态 caption/OCR → 管道契约 → 多源助手 | 5/5 课可运行 + 框架笔记 | 复用 qwen3:8b + qwen3-embedding:0.6b + sqlite3 |
+| 11 | [courses/11-domain-rag-capstone](courses/11-domain-rag-capstone/) | 领域 RAG 与 Capstone：代码符号 → 表格 SQL → 多模态 caption/OCR → 管道契约 → 多源助手 → RAFT 数据与干扰实验 | 6/6 课可运行 + 框架笔记 | 复用 qwen3:8b + qwen3-embedding:0.6b + sqlite3 |
 | 12 | [courses/12-production-capstone](courses/12-production-capstone/) | 生产化 Capstone：多源 FastAPI 服务 → Bearer/JWT 认证与 ACL/缓存/限流 → 审计哈希链 → trace → 回归门禁 | 4/4 课可运行 + 清单 | FastAPI :8011 + qwen3 |
 
 ## RAG 全栈地图
@@ -122,7 +122,7 @@ flowchart TB
 | 更新 / 版本化 | 数据变了怎么办？ | incremental indexing、upsert/delete、blue-green、CRUD tests、lineage | Course 07 全部 | P1：图/本体增量、权限与删除合规 |
 | 自进化 / RSI | 系统能改自己吗？ | RSI-Env、Self-Evolving Harness、MetaRSI、CoRSI | 版本化产物、harness 变异、本体演化、RSI loop、LLM 自动提案 + 评测门禁（08） | P2：自动改 harness/代码、评测器演化 |
 | 安全 / 权限 | 可信吗？ | 间接提示注入、RAG poisoning、ACL、多租户、PII、删除合规、JWT/OIDC、审计 | 生产检查清单、注入/ACL/投毒/PII/删除（10）、Token 认证/ACL/限流（12）、HS256 JWT + kid 轮换 + scope + 审计哈希链 + 删除（12） | P1：接成熟 OIDC/IdP、KMS、token 吊销、完整合规审计 |
-| 多模态 / 领域 | 非文本场景 | PDF/图表/图片/视频/音频、代码 RAG、SQL/表格 RAG | 代码符号级更新、PDF/表格、扫描件 OCR（09）、ColPali 笔记、代码/表格/caption-OCR/Capstone（11） | P1：真实 VLM/图表理解、SQL 多表、代码调用图、RAFT |
+| 多模态 / 领域 | 非文本场景 | PDF/图表/图片/视频/音频、代码 RAG、SQL/表格 RAG、RAFT | 代码符号级更新、PDF/表格、扫描件 OCR（09）、ColPali 笔记、代码/表格/caption-OCR/Capstone、RAFT 数据构造与干扰实验（11） | P1：真实 VLM/图表理解、SQL 多表、代码调用图、实际 RAFT 微调 |
 | 框架 / 生态 | 用什么工具？ | LangChain、LlamaIndex、Haystack、DSPy、RAGFlow、Dify | 刻意手写、最小契约、框架笔记（11）、LangChain/LlamaIndex 实测（demo） | P1：Haystack/DSPy 等更多框架 |
 
 ### 候选扩展优先级
@@ -139,7 +139,7 @@ flowchart TB
 | P1 | SPLADE、ColBERT、ColPali | 检索模型与多模态检索的进阶路线 | 🟡 SPLADE-lite/句级 MaxSim/ColPali 笔记；真模型待补 |
 | P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 | 🟡 对话记忆/抽取压缩/长期记忆/长上下文对比/MemGPT-lite core+archival+冲突更新（10，5 题正确率 100% vs 全历史 80%，上下文 137 vs 218 字符）；Letta/Mem0/Zep、LLMLingua 待补 |
 | P1 | 向量库、索引算法、GPU 服务 | 从本地 demo 走向生产 | 🟡 IVF/PQ/HNSW/FAISS 完成（09）；GPU 服务/向量库运维待补 |
-| P1 | 代码 RAG、SQL/表格 RAG、RAFT | 领域落地的高频需求 | 🟡 代码/表格/多模态 Capstone 完成（11）；RAFT/真实视觉模型待补 |
+| P1 | 代码 RAG、SQL/表格 RAG、RAFT | 领域落地的高频需求 | 🟡 代码/表格/多模态 Capstone + RAFT 风格 SFT 数据构造/干扰 prompt 实验（11，答案 100%，引用正确 6/8）；实际 RAFT LoRA 微调/真实视觉模型待补 |
 | P2 | LightRAG/HippoRAG/Neo4j、合成数据、主动学习 | 更复杂的图与数据飞轮 | 🟡 HippoRAG-lite/LightRAG-lite 完成（03，5 条多跳：Dense 100%/MRR 0.672，Hippo 90%/0.594，Light 90%/0.622）；Neo4j、合成数据、主动学习待补 |
 | P2 | LLM 自动提出变异、自动改 harness | 更激进的 RSI，风险也更高 | 🟡 LLM 提案 + policy/评测门禁 demo 完成（08）；自动改 harness/代码、评测器演化待补 |
 
@@ -168,7 +168,7 @@ flowchart TB
 - **Course 08：自进化 Agent 与 RSI** —— 已完成：版本化产物、harness 变异与评测门禁、本体演化与迁移、policy 隔离与回滚、LLM 自动提出 harness 变异（qwen3 提案，4 个候选中 dense top_k=6 以 MRR 0.773 胜出并被接受）；结果见课程 README。
 - **Course 09：RAG 数据与检索质量** —— 已完成 8 课 + 2 篇笔记：PDF/表格解析、扫描件 OCR（macOS Vision：清晰 100% / 旋转 3° 90% / 低清模糊 80% 关键词召回）、Parent-child/Contextual、RAPTOR、LLM rerank/MMR/self-query、SPLADE-lite/句级 MaxSim、IVF/PQ、FAISS Flat/IVF/PQ/HNSW、Docling/MinerU 等解析工具选型；结果见课程 README。
 - **Course 10：自适应 RAG、可靠性与安全** —— 已完成 14 课 + 清单：查询路由、查询分解、Self-RAG/CRAG、对话记忆、上下文压缩、间接注入与 ACL、Adaptive-RAG 复杂度分类、投毒/PII/删除合规、step-back/RAG-Fusion、IRCoT/FLARE-lite、长期记忆、长上下文对比、训练型复杂度分类器（合成 88 条训练，留出 80% vs 规则 100%）、MemGPT/Letta 风格分层记忆（core+archival+冲突更新，100% vs 全历史 80%）；结果见课程 README。
-- **Course 11：领域 RAG 与 Capstone** —— 已完成 5 课 + 框架笔记：代码 AST 符号检索、表格 text-to-SQL、多模态 caption/OCR、管道契约、多源 Capstone；结果见课程 README。
+- **Course 11：领域 RAG 与 Capstone** —— 已完成 6 课 + 框架笔记：代码 AST 符号检索、表格 text-to-SQL、多模态 caption/OCR、管道契约、多源 Capstone、RAFT 风格 SFT 数据构造（16 条）与干扰文档 prompt 级实验（引用正确 6/8）；结果见课程 README。
 - **Course 12：生产化 Capstone** —— 已完成 4 课 + 清单：多源 FastAPI 服务、Bearer token 认证、ACL/缓存/限流、trace/stats、11 条回归门禁、HS256 JWT（kid 轮换/scope/aud/exp）、审计哈希链与删除合规（23/23 检查通过）；结果见课程 README。
 - **Demo：framework-compare** —— 已完成：同一 BM25 下自写契约 vs LangChain vs LlamaIndex 的依赖、延迟与代码量对比。
 - **Demo：beir-bm25** —— 已完成：BEIR SciFact 真实数据，5,183 docs / 300 test queries；BM25/Dense/Hybrid nDCG@10 0.6602 / 0.7062 / 0.7200，BM25F+RM3 0.6728，Learned rerank 0.7315，LambdaMART 0.7485 / 候选深度 100 时 0.7566 / +MiniLM depth-20 0.7528、depth-100 0.7562；Neural CE BGE 0.7212 / MiniLM 0.7047；qwen3 listwise rerank 未提升（40 条子集）。

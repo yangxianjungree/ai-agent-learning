@@ -42,6 +42,7 @@ uv sync
 | 04 | `04_pipeline_contract.py` | 框架本质：Document/Retriever/Generator/Pipeline |
 | 05 | `05_capstone.py` | 多源 RAG：文档/代码/表格/图像路由 |
 | 06 | `06_framework_notes.md` | 框架对比与 Capstone 复盘 |
+| 07 | `07_raft.py` | RAFT 风格 SFT 数据构造 + 干扰文档 prompt 级对照 |
 
 ## 已验证的结果
 
@@ -112,6 +113,27 @@ trace、成本预算、缓存和回归评测。
 对比 LangChain、LlamaIndex、Haystack、DSPy、RAGFlow、Dify、Semantic Kernel
 的定位、强项、代价和选型维度，并给出 Capstone 的局限与下一步。
 
+### Lesson 07：RAFT 风格数据与干扰实验
+
+- 构造 16 条 RAFT 风格 SFT JSONL：问题 + 1 个 gold 分块 + 3 个跨来源 BM25 干扰分块
+  + `##Reasoning` / `##Answer` / `引用：D#`；
+- 8 条问题比较三种推理设置（gold-only / gold+4 干扰 / RAFT prompt+4 干扰）：
+
+| 设置 | 答案正确率 | 平均 prompt 字符 | 引用正确 |
+| ---- | ---------- | ---------------- | -------- |
+| gold_only | 100% | 168.1 | — |
+| standard + distractors | 100% | 637.6 | — |
+| raft_prompt + distractors | 100% | 747.6 | 6/8 |
+
+结论：
+
+- 本课 16 篇语料上 qwen3 对 4 个跨来源干扰文档已较鲁棒，只改 prompt 没有质量增益；
+- RAFT 真正的收益需要监督微调（训练模型学会忽略干扰并给出可验证引用）；
+- 即使 RAFT prompt 要求引用，引用正确率也只有 6/8，引用需要额外校验；
+- 干扰分块来自 BM25 高排名但跨来源的 hard negatives；
+- 未实际微调 qwen3:8b（本机资源有限），SFT JSONL 保存在
+  `workspace/lesson07/raft_dataset.jsonl`，可直接接入 LoRA/SFT 流程。
+
 ## 运行
 
 ```bash
@@ -121,6 +143,7 @@ uv run python 02_table_rag.py
 uv run python 03_multimodal_caption_rag.py
 uv run python 04_pipeline_contract.py
 uv run python 05_capstone.py
+uv run python 07_raft.py
 ```
 
 ## 课程进度
@@ -133,6 +156,7 @@ uv run python 05_capstone.py
 | 04 管道契约 | ✅ 可运行 |
 | 05 Capstone | ✅ 可运行 |
 | 06 框架笔记 | ✅ 已完成 |
+| 07 RAFT 数据与干扰实验 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -142,3 +166,5 @@ uv run python 05_capstone.py
 4. **管道契约**：Retriever/Generator 接口应该包含哪些字段和语义？
 5. **框架选型**：什么情况下值得引入 LangChain/LlamaIndex，什么时候手写更稳？
 6. **Capstone**：多源路由、统一引用、权限和失败回退怎么设计？
+7. **RAFT**：RAFT 训练样本里为什么要放干扰文档和带引用的推理链？
+   为什么只改 prompt 不能替代微调？引用正确率怎么评测？
