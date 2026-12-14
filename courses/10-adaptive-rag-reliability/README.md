@@ -47,6 +47,7 @@ uv sync
 | 11 | `11_ircot_flare.py` | 主动检索：IRCoT 与 FLARE-lite |
 | 12 | `12_long_term_memory.py` | 长期记忆：用户隔离、召回、删除 |
 | 13 | `13_long_context_compare.py` | 长上下文：Full / Truncation / 压缩 / RAG |
+| 14 | `14_trained_classifier.py` | Adaptive-RAG 训练型复杂度分类器：合成数据 + softmax 回归 |
 
 ## 已验证的结果
 
@@ -265,6 +266,28 @@ ACL 必须在检索前过滤，不能先召回再在 prompt 里删。
 - RAG 上下文最短，但安全问题的 top-4 只覆盖“最小权限”，漏掉“沙箱”；
 - 长上下文不是越长越好，要按问题类型在 Full / 压缩 / RAG 之间选。
 
+### Lesson 14：训练型复杂度分类器
+
+用 qwen3 合成 88 条 A/B/C 训练查询（A 29 / B 30 / C 29），
+抽取长度、子句数、连接词、算术、字符 bigram 哈希共 521 维特征，
+纯 numpy softmax 回归，5 折交叉验证选择 L2。
+
+| 策略 | 留出集准确率 | macro-F1 | 覆盖率 | 平均检索 | 分解 LLM 调用 |
+| ---- | ------------ | -------- | ------ | -------- | ------------- |
+| Always single | — | — | 87.9% | 1.00 | 0.00 |
+| 规则分类器 | **100%** | **1.000** | 87.9% | 1.40 | 0.33 |
+| 训练分类器 | 80% | 0.795 | 78.8% | 1.47 | 0.40 |
+
+结论：
+
+- 合成训练集 5 折验证约 90%，但在 15 条人工查询上只有 80%：
+  合成数据偏短、偏模板化，与真实查询分布有差距；
+- 规则分类器在这个小测试集上仍是 100%，说明规则在小规模、领域明确的场景很划算；
+- 训练分类器把 1 条 A 判成 B、1 条 B 判成 A、1 条 B 判成 C，
+  分类错误导致下游覆盖率从 87.9% 降到 78.8%；
+- 要让训练分类器胜出，需要真实标注数据、类别平衡、更多样本和错误分析；
+- 测试集只有 15 条，这些指标只能演示流程，不能当作线上结论。
+
 ## 运行
 
 ```bash
@@ -281,6 +304,7 @@ uv run python 10_query_expansion.py
 uv run python 11_ircot_flare.py
 uv run python 12_long_term_memory.py
 uv run python 13_long_context_compare.py
+uv run python 14_trained_classifier.py
 ```
 
 02 的查询分解结果会缓存到 `workspace/lesson02/`（已 gitignore）。
@@ -302,6 +326,7 @@ uv run python 13_long_context_compare.py
 | 11 IRCoT/FLARE | ✅ 可运行 |
 | 12 长期记忆 | ✅ 可运行 |
 | 13 长上下文对比 | ✅ 可运行 |
+| 14 训练型分类器 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -318,3 +343,5 @@ uv run python 13_long_context_compare.py
 11. **长期记忆**：记忆怎么抽取、召回、隔离和删除？成本怎么省？
 12. **长上下文**：Full、截断、压缩、RAG 各适合什么场景？
 13. **可靠性**：超时、重试、熔断、降级、回滚怎么组合？
+14. **训练分类器**：为什么合成训练集验证分数高、真实测试却下降？
+    分类错误会怎样影响下游覆盖率和检索成本？
