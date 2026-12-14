@@ -17,6 +17,7 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 | 07 | [courses/07-incremental-rag](courses/07-incremental-rag/) | 增量索引与知识更新：变更检测 → 增量构建 → CRUD 测试 → 蓝绿切换 → 代码符号 | 5/5 课可运行 | 复用 qwen3-embedding:0.6b |
 | 08 | [courses/08-self-evolving-agents](courses/08-self-evolving-agents/) | 自进化 Agent 与 RSI：版本化产物 → harness 变异 → 本体演化 → 评测门禁与回滚 | 4/4 课可运行 | 复用 qwen3-embedding:0.6b |
 | 09 | [courses/09-rag-retrieval-quality](courses/09-rag-retrieval-quality/) | RAG 数据与检索质量：PDF/表格解析 → 进阶分块 → RAPTOR → 重排/MMR → 稀疏/后期交互 → 向量索引 | 6/6 课可运行 + 视觉检索笔记 | PDF 工具 + qwen3 模型 + numpy |
+| 10 | [courses/10-adaptive-rag-reliability](courses/10-adaptive-rag-reliability/) | 自适应 RAG 与安全：查询路由 → 分解 → Self-RAG/CRAG → 对话记忆 → 上下文压缩 → 注入/ACL | 6/6 课可运行 + 清单 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 
 ## RAG 全栈地图
 
@@ -108,17 +109,17 @@ flowchart TB
 | 数据接入 | 文档怎么进来？ | PDF/OCR/表格/图片、Docling、MinerU、Marker、Unstructured | Markdown、PDF/表格解析（09） | P0：扫描件 OCR、图片/图表理解；P1：Docling/MinerU |
 | 分块与元数据 | 怎么切？ | 语义分块、Late Chunking、Contextual Retrieval、Parent-child、RAPTOR | 标题分块、Parent-child、Contextual、RAPTOR（09） | P1：语义分块、Late Chunking、增量摘要 |
 | 索引与检索模型 | 怎么找？ | BM25、Dense、Hybrid、SPLADE、ColBERT、ColPali、HNSW/IVF/PQ | BM25/Dense/Hybrid + RRF、IVF/PQ、SPLADE-lite（09） | **P0**：真正的 SPLADE/ColBERT、HNSW；P1：ColPali 实作 |
-| 查询理解 | 问得清楚吗？ | Multi-Query、HyDE、查询分解、step-back、Adaptive-RAG、RAG-Fusion | Multi-Query / HyDE | **P0**：分解、路由、对话式改写 |
+| 查询理解 | 问得清楚吗？ | Multi-Query、HyDE、查询分解、step-back、Adaptive-RAG、RAG-Fusion | Multi-Query / HyDE、路由/分解/对话改写（10） | P0：Adaptive-RAG、step-back、RAG-Fusion |
 | 排序与上下文 | 怎么排、怎么放？ | cross-encoder、LLM rerank、MMR、metadata filter、self-query、压缩 | LLM rerank、MMR、self-query（09） | **P0**：cross-encoder、上下文压缩 |
-| 生成与归因 | 怎么答？ | grounded generation、citation、abstention、CoVe、RAFT | 引用、LLM judge | P1：归因、拒答、CoVe、RAFT |
+| 生成与归因 | 怎么答？ | grounded generation、citation、abstention、CoVe、RAFT | 引用、LLM judge、拒答（10） | P1：归因、CoVe、RAFT |
 | 图 / 本体 / 层级 | 关系型知识 | GraphRAG、LightRAG、HippoRAG、RAPTOR、Ontology、Neo4j | GraphRAG mini、Ontology/严格本体、RAPTOR（09） | P1：LightRAG/HippoRAG、图数据库、增量图 |
-| Agentic / 工具 | 自主检索与工具 | ReAct、Agentic RAG、Self-RAG、CRAG、FLARE、IRCoT、MCP | Agent loop、Agentic RAG、MCP、planner/supervisor | **P0**：Self-RAG/CRAG/Adaptive、工具检索、并行编排 |
-| 记忆 / 长上下文 | 记住还是放下？ | MemGPT/Letta、Mem0/Zep、LLMLingua、长上下文、context engineering | 截断/摘要、LLM Wiki | P0/P1：记忆、压缩、长上下文对比 |
+| Agentic / 工具 | 自主检索与工具 | ReAct、Agentic RAG、Self-RAG、CRAG、FLARE、IRCoT、MCP | Agent loop、Agentic RAG、MCP、planner/supervisor、Self-RAG/CRAG（10） | P0：Adaptive-RAG、FLARE/IRCoT、工具检索、并行编排 |
+| 记忆 / 长上下文 | 记住还是放下？ | MemGPT/Letta、Mem0/Zep、LLMLingua、长上下文、context engineering | 截断/摘要、LLM Wiki、对话记忆/抽取压缩（10） | P0/P1：长期记忆、LLMLingua、长上下文对比 |
 | 评测 | 好不好？ | hit@k/MRR/nDCG、BEIR/MTEB/KILT、RAGAS/TruLens/DeepEval、CRUD-RAG/FRAMES/MultiHop-RAG | 自建检索/答案/judge/回归、BEIR 风格、RAGAS 风格、在线 A/B 模拟（05） | P0：公开基准实测、人工校准；P1：TruLens/DeepEval |
 | 生产 / 可观测 | 能上线吗？ | trace、cost、gate、FastAPI、限流、缓存、GPU 批处理 | trace/cost/regression/FastAPI | P1：向量库运维、批处理、缓存、多租户 |
 | 更新 / 版本化 | 数据变了怎么办？ | incremental indexing、upsert/delete、blue-green、CRUD tests、lineage | Course 07 全部 | P1：图/本体增量、权限与删除合规 |
 | 自进化 / RSI | 系统能改自己吗？ | RSI-Env、Self-Evolving Harness、MetaRSI、CoRSI | 版本化产物、harness 变异、本体演化、RSI loop | P2：LLM 自动提案、自动改 harness、评测器演化 |
-| 安全 / 权限 | 可信吗？ | 间接提示注入、RAG poisoning、ACL、多租户、PII、删除合规 | 生产检查清单 | **P0**：攻击 demo、ACL 检索、删除合规 |
+| 安全 / 权限 | 可信吗？ | 间接提示注入、RAG poisoning、ACL、多租户、PII、删除合规 | 生产检查清单、注入 demo、ACL 过滤（10） | P0：投毒、PII、删除合规、多租户隔离 |
 | 多模态 / 领域 | 非文本场景 | PDF/图表/图片/视频/音频、代码 RAG、SQL/表格 RAG | 代码符号级更新、PDF/表格（09）、ColPali 笔记 | P0/P1：代码 RAG、SQL/表格 RAG、ColPali 实作 |
 | 框架 / 生态 | 用什么工具？ | LangChain、LlamaIndex、Haystack、DSPy、RAGFlow、Dify | 刻意手写，不用框架 | P1：框架对比（不重写机制） |
 
@@ -129,12 +130,12 @@ flowchart TB
 | P0 | 文档解析 + 表格/多模态 | 真实 RAG 的第一道坎，Markdown 语料掩盖了它 | ✅ 09 完成 PDF/表格；待补扫描件/图片 |
 | P0 | Contextual Retrieval、RAPTOR、parent-child | 对召回的提升往往比换 embedding 更直接 | ✅ 09 完成 |
 | P0 | cross-encoder rerank、MMR、self-query | 排序与过滤是精度的关键 | 🟡 MMR/self-query 完成；cross-encoder 待补 |
-| P0 | 查询分解、Adaptive-RAG 路由 | 多跳与混合难度查询的基础 | ⬜ 待做（Course 10） |
-| P0 | Self-RAG、CRAG、Adaptive-RAG | 让检索知进退，减少无效检索 | ⬜ 待做（Course 10） |
-| P0 | RAG 安全：间接注入、投毒、ACL | 上线前必须处理 | ⬜ 待做（Course 10） |
+| P0 | 查询分解、Adaptive-RAG 路由 | 多跳与混合难度查询的基础 | 🟡 路由/分解完成（10）；Adaptive-RAG 待补 |
+| P0 | Self-RAG、CRAG、Adaptive-RAG | 让检索知进退，减少无效检索 | 🟡 Self-RAG/CRAG 完成（10）；Adaptive-RAG 待补 |
+| P0 | RAG 安全：间接注入、投毒、ACL | 上线前必须处理 | 🟡 间接注入/ACL 完成（10）；投毒/PII/删除待补 |
 | P0 | 标准评测：BEIR/MTEB/RAGAS + 在线 A/B | 从“自建指标”走向可横向比较 | ✅ 05 完成迷你 BEIR/RAGAS/A-B 模拟 |
 | P1 | SPLADE、ColBERT、ColPali | 检索模型与多模态检索的进阶路线 | 🟡 SPLADE-lite/句级 MaxSim/ColPali 笔记；真模型待补 |
-| P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 | ⬜ 待做（Course 10/11） |
+| P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 | 🟡 对话记忆/抽取压缩完成（10）；长期记忆/LLMLingua 待补 |
 | P1 | 向量库、索引算法、GPU 服务 | 从本地 demo 走向生产 | 🟡 IVF/PQ 完成；HNSW/FAISS/GPU 待补 |
 | P1 | 代码 RAG、SQL/表格 RAG、RAFT | 领域落地的高频需求 | ⬜ 待做（Course 11） |
 | P2 | LightRAG/HippoRAG/Neo4j、合成数据、主动学习 | 更复杂的图与数据飞轮 | ⬜ 待做（P2） |
@@ -163,4 +164,5 @@ flowchart TB
 - **Course 07：增量索引与知识更新** —— 已完成：content_hash 变更检测、增量建索引、CRUD/回归测试、蓝绿切换与缓存失效、代码符号级更新。
 - **Course 08：自进化 Agent 与 RSI** —— 已完成：版本化产物、harness 变异与评测门禁、本体演化与迁移、policy 隔离与回滚。
 - **Course 09：RAG 数据与检索质量** —— 已完成 6 课 + ColPali 笔记：PDF/表格解析、Parent-child/Contextual、RAPTOR、LLM rerank/MMR/self-query、SPLADE-lite/句级 MaxSim、IVF/PQ；结果见课程 README。
-- **下一阶段**：新增 Course 10（查询路由/Self-RAG/CRAG、可靠性与安全）、Course 11（代码/表格/多模态、框架对比、Capstone）。
+- **Course 10：自适应 RAG、可靠性与安全** —— 已完成 6 课 + 清单：查询路由、查询分解、Self-RAG/CRAG、对话记忆、上下文压缩、间接注入与 ACL；结果见课程 README。
+- **下一阶段**：新增 Course 11（代码/表格/多模态、框架对比、Capstone）。

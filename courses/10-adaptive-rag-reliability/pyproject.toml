@@ -1,0 +1,10 @@
+[project]
+name = "course-10-adaptive-rag-reliability"
+version = "0.1.0"
+description = "自适应 RAG、可靠性与安全：路由、分解、Self-RAG/CRAG、记忆、压缩、注入与 ACL"
+requires-python = ">=3.14"
+dependencies = [
+    "openai>=1.60",
+    "python-dotenv>=1.0",
+    "numpy>=2.0",
+]
