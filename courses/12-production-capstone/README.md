@@ -56,6 +56,7 @@ uv sync
 | 04 | `04_auth.py` | Bearer token 认证、跨租户 trace/stats 隔离测试 |
 | 05 | `05_jwt_audit.py` | JWT（HS256/kid 轮换）、scope、审计哈希链、删除合规 |
 | 06 | `06_oidc_jwks.py` | OIDC 风格 RS256 + JWKS 公钥缓存、密钥轮换/吊销 |
+| 07 | `07_hardened_service.py` | 整合加固服务：OIDC + 审计 + PII 脱敏 + 删除合规 |
 
 核心逻辑在 `service_core.py`，HTTP 层只做参数校验和错误映射。
 
@@ -156,7 +157,21 @@ curl -s localhost:8011/stats \
 - 缺少 `scope` 或 `tenant` claim 拒绝；
 - 验证器按需刷新 JWKS 缓存（本课共 5 次刷新）。
 
-### 回归门禁
+### 整合加固服务（07_hardened_service.py）
+
+把 OIDC RS256/JWKS、scope、租户 ACL、缓存/限流、PII 脱敏、审计哈希链、
+删除合规组合进一个 FastAPI 服务（TestClient），19/19 项检查通过：
+
+- `/health` 无需认证；缺少/过期 token 401；缺少 `ask` scope 403；
+- tenant-a 只能看到 A 公司 1000，tenant-b 只能看到 B 公司 2000，跨租户 trace 404；
+- 查询含邮箱/手机号/身份证/API key：回答脱敏（`redactions=4`）、
+  trace 中查询脱敏、替换邮箱后的同查询命中缓存（缓存 key 使用脱敏后文本）；
+- 审计哈希链 13 条记录完整；无 `audit:read` scope 403；
+- 审计日志不含原始 token、查询正文与 PII；篡改后哈希链可检测；
+- 删除 tenant-a 清理 2 条 trace / 1 条缓存，删除后旧 trace 404、
+  缓存失效（重新计算），tenant-b 缓存不受影响，删除后审计仍完整。
+
+## 运行
 
 ```bash
 cd courses/12-production-capstone
@@ -169,6 +184,7 @@ uv run python 01_service.py
 uv run python 04_auth.py
 uv run python 05_jwt_audit.py
 uv run python 06_oidc_jwks.py
+uv run python 07_hardened_service.py
 uv run python 02_regression_gate.py
 ```
 
@@ -184,6 +200,7 @@ uv run python 02_regression_gate.py
 | 04 Bearer 认证 | ✅ 可运行 |
 | 05 JWT 与审计 | ✅ 可运行 |
 | 06 OIDC RS256/JWKS | ✅ 可运行 |
+| 07 整合加固服务 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -198,13 +215,16 @@ uv run python 02_regression_gate.py
    审计哈希链能防什么、不能防什么？删除请求要清理哪些数据？
 9. **OIDC/JWKS**：资源服务如何从 discovery 找到公钥？kid 轮换与缓存刷新怎么配合？
    算法混淆（RS256 公钥当 HMAC 密钥）为什么危险？
+10. **加固整合**：为什么要进服务前脱敏一次、出答案前再脱敏一次？
+    PII 进入缓存 key/trace/审计会带来什么风险？删除请求要覆盖哪些存储？
 
 ## 已知局限
 
 - 单进程、内存缓存/内存 trace，重启即丢失；
 - `01_service.py` 仍使用 demo Bearer token（默认/环境变量映射）；
-  JWT/scope/审计/删除合规在 `05_jwt_audit.py`、RS256/JWKS 在 `06_oidc_jwks.py` 中独立演示，
-  尚未替换主服务认证；生产仍需接真实 OIDC IdP、KMS、token 吊销、刷新 token 与完整合规审计；
+  JWT/scope/审计/删除在 `05_jwt_audit.py`、RS256/JWKS 在 `06_oidc_jwks.py`、
+  整合加固服务在 `07_hardened_service.py` 中演示（TestClient，不占端口）；
+  生产仍需接真实 OIDC IdP、KMS、token 吊销、刷新 token、持久化存储与完整合规审计；
 - 规则路由，换领域需要重新标注；
 - 表格只支持单表，SQL 生成没有纠错重试；
 - 图像是 SVG 文本，不是真实 OCR/VLM；
