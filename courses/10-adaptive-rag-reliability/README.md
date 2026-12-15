@@ -50,6 +50,7 @@ uv sync
 | 14 | `14_trained_classifier.py` | Adaptive-RAG 训练型复杂度分类器：合成数据 + softmax 回归 |
 | 15 | `15_memgpt_style_memory.py` | MemGPT/Letta 风格分层记忆：core + archival + 事实更新 |
 | 16 | `16_active_learning.py` | 主动学习：Random vs 不确定性 vs 多样性采样 |
+| 17 | `17_attribution_cove.py` | 引用归因检查与 CoVe（Chain-of-Verification） |
 
 ## 已验证的结果
 
@@ -333,6 +334,35 @@ ACL 必须在检索前过滤，不能先召回再在 prompt 里删。
 - 合成数据类别边界清晰，真实场景仍要看标注成本、标注一致性和分布漂移；
 - 必须跑多种子并报告方差，避免用一次随机结果下结论。
 
+### Lesson 17：引用归因与 CoVe
+
+**引用归因检查**（5 句，词项重叠 support 阈值 0.3）：
+
+| 样本 | 句数 | 有引用 | 非法编号 | supported |
+| ---- | ---- | ------ | -------- | --------- |
+| 正确引用 | 2 | 2 | 0 | 2 |
+| 引错文档（[2] 指向 BM25） | 1 | 1 | 0 | 0（overlap 0.00） |
+| 引用存在但无依据（Google 2024） | 1 | 1 | 0 | 0（overlap 0.14） |
+| 完全没有引用 | 1 | 0 | 0 | 0 |
+
+汇总：有引用比例 80%，但 supported 只有 2/5（40%）；
+阈值 0.2/0.3/0.4/0.5 下 support 数都是 2/5（样本重叠度分界明显）。
+
+**CoVe**：4 条带事实错误的草稿，比较直接修正与独立核实后修正：
+
+| 策略 | 修正正确 | 平均 LLM 调用 |
+| ---- | -------- | ------------- |
+| Direct revise | 4/4 | 1.0 |
+| CoVe（核实问题 → 独立回答 → 修正） | 4/4 | 3.8 |
+
+结论：
+
+- “有引用”不等于“引用正确”：引错编号、无依据引用、缺引用都要单独检查；
+- 词项重叠只是轻量基线，阈值敏感度要在更多样本上测，生产可用 NLI/LLM judge；
+- 草稿错误明显时 Direct revise 也能全部修正，CoVe 增加约 3.8 倍调用却没有额外收益；
+- CoVe 的价值在需要独立核实证据/审计链的难场景，需按成本选择；
+- CoVe 的核实问题生成偶尔解析失败会回退成整段核实问题，需要监控与重试。
+
 ## 运行
 
 ```bash
@@ -352,6 +382,7 @@ uv run python 13_long_context_compare.py
 uv run python 14_trained_classifier.py
 uv run python 15_memgpt_style_memory.py
 uv run python 16_active_learning.py
+uv run python 17_attribution_cove.py
 ```
 
 02 的查询分解结果会缓存到 `workspace/lesson02/`（已 gitignore）。
@@ -376,6 +407,7 @@ uv run python 16_active_learning.py
 | 14 训练型分类器 | ✅ 可运行 |
 | 15 MemGPT 分层记忆 | ✅ 可运行 |
 | 16 主动学习 | ✅ 可运行 |
+| 17 归因与 CoVe | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -398,3 +430,5 @@ uv run python 16_active_learning.py
     记忆更新/冲突怎么处理？和全历史、滑动窗口相比成本与正确率如何？
 16. **主动学习**：不确定性采样和多样性采样分别适合什么阶段？
     为什么必须跑多个随机种子比较学习曲线？
+17. **归因与 CoVe**：“有引用”和“引用正确”差在哪？
+    CoVe 的独立核实为什么能减少锚定？为什么草稿错误明显时 Direct revise 就够了？
