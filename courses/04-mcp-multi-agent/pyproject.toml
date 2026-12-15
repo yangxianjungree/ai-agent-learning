@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "MCP 与多 Agent：从工具协议到协作编排"
 requires-python = ">=3.14"
 dependencies = [
+    "mcp>=2.3.0",
     "openai>=1.60",
     "python-dotenv>=1.0",
 ]

@@ -34,6 +34,7 @@
 | 04 | `04_supervisor_reviewer.py` | 主管-研究员-写手-评审，评审触发修订 |
 | 05 | `05_cost_notes.md` | 多 Agent 的成本与适用场景 |
 | 06 | `06_tool_retrieval_parallel.py` | 工具检索（BM25）与并行 DAG 编排 |
+| 07 | `07_official_mcp_sdk.py` + `mcp_official_server.py` | 官方 MCP SDK 2.x（MCPServer/Client）对照 |
 
 公共代码：
 
@@ -51,6 +52,7 @@ uv sync
 
 - 生成模型：`qwen3:8b`
 - 不需要 embedding 模型（本课程检索只用 BM25）
+- 协议 SDK：手写 `mcp_lite.py` + 官方 `mcp 2.3.0`（Lesson 07）
 
 ## 运行
 
@@ -61,7 +63,25 @@ uv run python 02_resources_prompts_agent.py
 uv run python 03_planner_executor.py
 uv run python 04_supervisor_reviewer.py
 uv run python 06_tool_retrieval_parallel.py
+uv run python 07_official_mcp_sdk.py
 ```
+
+## 已验证的结果：Lesson 07
+
+官方 MCP SDK `mcp 2.3.0`（`mcp.server.mcpserver.MCPServer` 取代旧 FastMCP 命名）
+通过 stdio 连接 `mcp_official_server.py`，14/14 项检查通过：
+
+- initialize 返回 `server_info`（`course04-official-demo` 0.1.0）与 capabilities；
+- tools/list 3 个工具（`get_current_time` / `calculate` / `search_corpus`），
+  带描述与 input_schema；
+- tools/call：`12 * 3 + 4 = 40`（含 `structured_content.result`）、
+  `(12 + 3) * 4 = 60`、`sqrt(16) = 4`；非法表达式 `__import__('os')...`
+  被拒绝（`is_error`，`ToolError`）；
+- resources/list + read：`mcp://docs/guide` 返回指南文本；
+- prompts/list + get：`summarize_doc` 渲染 `doc` 参数；
+- 对比手写 `mcp_lite.py`：官方 SDK 隐藏握手/编解码细节，支持
+  structured_content、错误结果、SSE / streamable HTTP、异步客户端、中间件、
+  缓存与鉴权；手写版只覆盖 stdio 最小子集。
 
 ## 已验证的结果：Lesson 06
 
@@ -103,6 +123,7 @@ summary 依赖三者(200ms)；email 依赖 summary(150ms)
 | 04 supervisor-reviewer | ✅ 可运行 |
 | 05 cost notes | ✅ 已完成 |
 | 06 工具检索/并行编排 | ✅ 可运行 |
+| 07 官方 MCP SDK | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -113,3 +134,5 @@ summary 依赖三者(200ms)；email 依赖 summary(150ms)
 5. **选型**：什么任务值得引入多 Agent？什么任务单 Agent 就够了？
 6. **工具检索/并行**：工具很多时为什么先做检索？并行 DAG 里哪些任务不能并行？
    并行执行要处理哪些失败、限流与幂等问题？
+7. **官方 SDK**：MCPServer/Client 相比手写 JSON-RPC 省了哪些工作？
+   structured_content、错误结果和 SSE / streamable HTTP 分别解决什么？
