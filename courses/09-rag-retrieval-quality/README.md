@@ -25,6 +25,7 @@
 | 09 | `09_ocr_scanned.py` + `vision_ocr.swift` | 扫描件/图片 OCR（macOS Vision）：清晰/旋转/低清对比 | ✅ 可运行 |
 | 10 | `10_parse_tools_notes.md` | Docling / MinerU / Marker 等解析工具选型笔记 | ✅ 笔记 |
 | 11 | `11_semantic_chunking.py` | 语义分块：句子 embedding 断点 vs fixed-size 对照 | ✅ 可运行 |
+| 12 | `12_llm_contextual_chunking.py` | LLM 生成版 Contextual Retrieval（缓存 57 个分块说明） | ✅ 可运行 |
 
 ## 已验证的结果
 
@@ -234,6 +235,25 @@ IVF：nlist=64；PQ：m=16、ksub=256，内存 0.43MB，压缩 22.7×。
   否则容易把“块更大”误判为“语义分块更优”；
 - Late Chunking 需要 token 级 embedding，Ollama 文本 embedding 接口无法直接复现。
 
+### Lesson 12：LLM 生成版 Contextual Retrieval
+
+用 qwen3:8b 为 57 个 baseline 分块逐个生成不超过 60 字的上下文说明（缓存），
+再与 baseline、程序化标题前缀对比：
+
+| 策略 | 块数 | 平均长度 | BM25 hit@4 | BM25 MRR | Dense hit@4 | Dense MRR |
+| ---- | ---- | -------- | ---------- | -------- | ----------- | --------- |
+| baseline | 57 | 87 | 87.5% | 0.756 | 93.8% | 0.773 |
+| contextual-prog | 57 | 114 | 100% | 0.812 | 100% | 0.813 |
+| contextual-llm | 57 | 149 | 100% | **0.833** | 100% | 0.802 |
+
+结论：
+
+- LLM 上下文比 baseline 明显提升，BM25 MRR 0.756→0.833；
+- 程序化前缀同样达到 100% hit@4，且零 LLM 成本；LLM 说明只略优于 BM25 的 MRR，
+  Dense MRR（0.802）甚至略低于程序化前缀（0.813）；
+- 每个分块一次 LLM 调用 + 上下文变化后重建 embedding，成本高；
+- 说明可能复述/带噪声，生产要按分块哈希缓存、限长、抽检，并按评测决定是否值得。
+
 ### Lesson 07：ColPali 笔记
 
 - 机制：页面图像 → ViT patch → 视觉语言模型 → 多向量；
@@ -276,6 +296,7 @@ uv run python 06_vector_index.py
 uv run python 08_hnsw_faiss.py
 uv run python 09_ocr_scanned.py
 uv run python 11_semantic_chunking.py
+uv run python 12_llm_contextual_chunking.py
 ```
 
 首次运行 03/05 会多次调用 qwen3 生成摘要/关键词，耗时较长；
@@ -311,3 +332,5 @@ uv run python 11_semantic_chunking.py
    为什么 OCR 文本不能直接恢复表格结构？
 9. **语义分块**：句子相似度断点解决了什么问题？为什么必须加固定长度对照？
    Late Chunking 为什么需要 token 级 embedding？
+10. **LLM Contextual Retrieval**：LLM 生成的上下文比程序化前缀多带来什么？
+    为什么每个分块调用 LLM 前要先算成本收益？
