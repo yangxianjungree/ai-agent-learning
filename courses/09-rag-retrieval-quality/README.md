@@ -24,6 +24,7 @@
 | 08 | `08_hnsw_faiss.py` | FAISS Flat / IVF / PQ / HNSW 实测 | ✅ 可运行 |
 | 09 | `09_ocr_scanned.py` + `vision_ocr.swift` | 扫描件/图片 OCR（macOS Vision）：清晰/旋转/低清对比 | ✅ 可运行 |
 | 10 | `10_parse_tools_notes.md` | Docling / MinerU / Marker 等解析工具选型笔记 | ✅ 笔记 |
+| 11 | `11_semantic_chunking.py` | 语义分块：句子 embedding 断点 vs fixed-size 对照 | ✅ 可运行 |
 
 ## 已验证的结果
 
@@ -213,6 +214,26 @@ IVF：nlist=64；PQ：m=16、ksub=256，内存 0.43MB，压缩 22.7×。
   Docling、MinerU、Marker、Unstructured 的强项与代价；
 - 未强行安装重型工具的原因：模型/磁盘/下载成本高，且本课已用小实验覆盖关键链路。
 
+### Lesson 11：语义分块
+
+152 个句子，相邻句子 cosine 中位数约 0.54；
+参数 `threshold=0.55, min_chars=100, max_chars=300`：
+
+| 策略 | 块数 | 平均长度 | BM25 hit@4 | BM25 MRR | Dense hit@4 | Dense MRR |
+| ---- | ---- | -------- | ---------- | -------- | ----------- | --------- |
+| baseline | 57 | 87 | 87.5% | 0.756 | 93.8% | 0.773 |
+| fixed-300 对照 | 19 | 247 | 93.8% | **0.884** | 100% | **0.938** |
+| semantic（23 语义断点） | 39 | 124 | 93.8% | 0.773 | 100% | 0.807 |
+
+结论：
+
+- 语义分块比 baseline 有提升（Dense MRR 0.773→0.807），但**同长度对照 fixed-300
+  提升更大**（0.938）：本课收益主要来自“合并成更大的块”，不是语义边界本身；
+- 语义分块需要额外编码每个句子（152 次 embedding）并维护句子向量缓存；
+- 阈值/min/max 对块数、块长和指标影响大；小语料下必须带 fixed-size 对照，
+  否则容易把“块更大”误判为“语义分块更优”；
+- Late Chunking 需要 token 级 embedding，Ollama 文本 embedding 接口无法直接复现。
+
 ### Lesson 07：ColPali 笔记
 
 - 机制：页面图像 → ViT patch → 视觉语言模型 → 多向量；
@@ -254,6 +275,7 @@ uv run python 05_sparse_late.py
 uv run python 06_vector_index.py
 uv run python 08_hnsw_faiss.py
 uv run python 09_ocr_scanned.py
+uv run python 11_semantic_chunking.py
 ```
 
 首次运行 03/05 会多次调用 qwen3 生成摘要/关键词，耗时较长；
@@ -287,3 +309,5 @@ uv run python 09_ocr_scanned.py
 8. **扫描件 OCR**：为什么图片型 PDF 的文本提取为空？
    旋转/模糊会怎样影响 OCR 置信度与关键词召回？
    为什么 OCR 文本不能直接恢复表格结构？
+9. **语义分块**：句子相似度断点解决了什么问题？为什么必须加固定长度对照？
+   Late Chunking 为什么需要 token 级 embedding？
