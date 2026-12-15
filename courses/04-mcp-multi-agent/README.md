@@ -35,6 +35,7 @@
 | 05 | `05_cost_notes.md` | 多 Agent 的成本与适用场景 |
 | 06 | `06_tool_retrieval_parallel.py` | 工具检索（BM25）与并行 DAG 编排 |
 | 07 | `07_official_mcp_sdk.py` + `mcp_official_server.py` | 官方 MCP SDK 2.x（MCPServer/Client）对照 |
+| 08 | `08_mcp_http_transport.py` + `mcp_official_http_server.py` | streamable HTTP 传输（localhost:8013）与 stdio 延迟对比 |
 
 公共代码：
 
@@ -53,6 +54,7 @@ uv sync
 - 生成模型：`qwen3:8b`
 - 不需要 embedding 模型（本课程检索只用 BM25）
 - 协议 SDK：手写 `mcp_lite.py` + 官方 `mcp 2.3.0`（Lesson 07）
+- 端口：`8013`（Lesson 08 的 streamable HTTP 服务，仅绑定 127.0.0.1，脚本结束自动关闭）
 
 ## 运行
 
@@ -64,7 +66,19 @@ uv run python 03_planner_executor.py
 uv run python 04_supervisor_reviewer.py
 uv run python 06_tool_retrieval_parallel.py
 uv run python 07_official_mcp_sdk.py
+uv run python 08_mcp_http_transport.py
 ```
+
+## 已验证的结果：Lesson 08
+
+streamable HTTP（服务端 `mcp_official_http_server.py`，客户端 `mcp.Client("http://127.0.0.1:8013/mcp")`），
+自动化启动/关闭子进程，8/8 项检查通过：
+
+- HTTP 握手 server_info 正确；tools/resources/prompts 全链路可用；
+- 非法表达式返回 ToolError；
+- 20 次 calculate 平均延迟：stdio 0.714ms/call，streamable HTTP 2.563ms/call（3.59×，本机小样本）；
+- 说明：streamable HTTP 用单一 `/mcp` 端点承载请求/响应/流式事件；
+  远程部署需要 TLS、鉴权/OAuth、Origin 校验、限流与请求体大小限制。
 
 ## 已验证的结果：Lesson 07
 
@@ -124,6 +138,7 @@ summary 依赖三者(200ms)；email 依赖 summary(150ms)
 | 05 cost notes | ✅ 已完成 |
 | 06 工具检索/并行编排 | ✅ 可运行 |
 | 07 官方 MCP SDK | ✅ 可运行 |
+| 08 streamable HTTP | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -136,3 +151,5 @@ summary 依赖三者(200ms)；email 依赖 summary(150ms)
    并行执行要处理哪些失败、限流与幂等问题？
 7. **官方 SDK**：MCPServer/Client 相比手写 JSON-RPC 省了哪些工作？
    structured_content、错误结果和 SSE / streamable HTTP 分别解决什么？
+8. **HTTP 传输**：streamable HTTP 为什么用单一 /mcp 端点？
+   远程 MCP 需要补哪些安全与运维（TLS、鉴权、Origin、限流、恢复）？

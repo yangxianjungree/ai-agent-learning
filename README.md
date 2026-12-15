@@ -11,7 +11,7 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 | 01 | [courses/01-agent-from-scratch](courses/01-agent-from-scratch/) | 从零手写 Agent：最简调用 → 工具调用 → agent loop → 记忆 → 迷你 agent | 5/5 demo 可运行 | 本地 Ollama qwen3:8b |
 | 02 | [courses/02-rag-from-scratch](courses/02-rag-from-scratch/) | 从零手写 RAG：BM25 → 向量检索 → 分块评测 → 混合重排 → Agentic RAG → 答案评测 | 6/6 demo 可运行 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 03 | [courses/03-rag-evolution](courses/03-rag-evolution/) | RAG 演进史：Naive → Advanced → GraphRAG → 本体/AutoRAG/Agentic → LLM Wiki → SAG2-lite → HippoRAG/LightRAG-lite | 9/9 课可运行 + 时间线 | 复用 qwen3:8b + qwen3-embedding:0.6b |
-| 04 | [courses/04-mcp-multi-agent](courses/04-mcp-multi-agent/) | MCP 与多 Agent：手写 MCP 子集 → tools/resources/prompts → 规划者-执行者 → 主管-评审 → 工具检索与并行 DAG → 官方 MCP SDK 2.x | 6/6 课可运行 | 复用 qwen3:8b + mcp 2.3.0 |
+| 04 | [courses/04-mcp-multi-agent](courses/04-mcp-multi-agent/) | MCP 与多 Agent：手写 MCP 子集 → tools/resources/prompts → 规划者-执行者 → 主管-评审 → 工具检索与并行 DAG → 官方 MCP SDK 2.x → streamable HTTP | 7/7 课可运行 | 复用 qwen3:8b + mcp 2.3.0；HTTP 本地端口 :8013 |
 | 05 | [courses/05-evaluation](courses/05-evaluation/) | 评测与对比：检索指标 → 答案评测 → 评审可靠性 → 多 Agent 对比 → BEIR/RAGAS → 在线 A/B → 合成大规模评测 → judge 人工校准 → MTEB-style 多任务 embedding 评测 → judge 偏差检测 | 11/11 课可运行 + 指南 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 06 | [courses/06-production](courses/06-production/) | 生产化与可观测性：追踪 → 成本/延迟 → 回归门禁 → 故障注入 → HTTP 服务 | 5/5 课可运行 | 复用 qwen3:8b + FastAPI |
 | 07 | [courses/07-incremental-rag](courses/07-incremental-rag/) | 增量索引与知识更新：变更检测 → 增量构建 → CRUD 测试 → 蓝绿切换 → 代码符号 | 5/5 课可运行 | 复用 qwen3-embedding:0.6b |
@@ -115,7 +115,7 @@ flowchart TB
 | 排序与上下文 | 怎么排、怎么放？ | cross-encoder、LLM rerank、MMR、metadata filter、self-query、压缩 | LLM rerank、MMR、self-query（09）、cross-encoder/LambdaMART（demo）、上下文压缩（10） | P1：领域微调 reranker |
 | 生成与归因 | 怎么答？ | grounded generation、citation、abstention、CoVe、RAFT | 引用、LLM judge、拒答、引用归因检查（有引用 80% vs supported 40%）、CoVe（Direct 1.0 call vs CoVe 3.8 calls，均 4/4 修正）（10） | P1：NLI 细粒度归因/span 定位、CoVe 难例、RAFT 实际微调 |
 | 图 / 本体 / 层级 | 关系型知识 | GraphRAG、LightRAG、HippoRAG、RAPTOR、Ontology、Neo4j | GraphRAG mini、Ontology/严格本体、RAPTOR（09）、HippoRAG-lite（PPR）/LightRAG-lite（双级关键词）（03） | P1：Neo4j/图数据库、增量图、真实实体消歧 |
-| Agentic / 工具 | 自主检索与工具 | ReAct、Agentic RAG、Self-RAG、CRAG、FLARE、IRCoT、MCP | Agent loop、Agentic RAG、手写 MCP、官方 MCP SDK 2.3（14/14 PASS）、planner/supervisor、Self-RAG/CRAG/Adaptive-RAG/IRCoT/FLARE-lite（10）、BM25 工具检索与并行 DAG（04，顺序 1.27s → 并行 0.71s） | P1：SSE/streamable HTTP 传输、跨进程 MCP 并行客户端、工具审批流 |
+| Agentic / 工具 | 自主检索与工具 | ReAct、Agentic RAG、Self-RAG、CRAG、FLARE、IRCoT、MCP | Agent loop、Agentic RAG、手写 MCP、官方 MCP SDK 2.3（14/14 PASS）、streamable HTTP 传输（8/8 PASS，stdio 0.714ms vs HTTP 2.563ms）、planner/supervisor、Self-RAG/CRAG/Adaptive-RAG/IRCoT/FLARE-lite（10）、BM25 工具检索与并行 DAG（04，顺序 1.27s → 并行 0.71s） | P1：MCP 鉴权/OAuth 与中间件、跨进程 MCP 并行客户端、工具审批流 |
 | 记忆 / 长上下文 | 记住还是放下？ | MemGPT/Letta、Mem0/Zep、LLMLingua、长上下文、context engineering | 截断/摘要、LLM Wiki、对话记忆/抽取压缩/长期记忆/长上下文对比、MemGPT-lite core+archival+事实更新（10） | P1：Letta/Mem0/Zep 真实框架、LLMLingua |
 | 评测 | 好不好？ | hit@k/MRR/nDCG、BEIR/MTEB/KILT、RAGAS/TruLens/DeepEval、CRUD-RAG/FRAMES/MultiHop-RAG | 自建检索/答案/judge/回归、BEIR 风格、RAGAS 风格、在线 A/B、113 条合成评测 + bootstrap、judge 人工校准/kappa/ECE、judge 位置/冗长偏差检测（05，位置一致 6/6，冗长被选 6/8）、MTEB-style 六任务 embedding 评测、真实 BEIR SciFact BM25/Dense/Hybrid 0.6602/0.7062/0.7200、BM25F+RM3 0.6728、Learned rerank 0.7315、LambdaMART 0.7485 / depth-100 0.7566 / +MiniLM depth-20 0.7528、depth-100 0.7562、Neural CE BGE 0.7212 / MiniLM 0.7047、LLM rerank 无增益（demo） | P0：官方 MTEB 任务实测；P1：更大规模人工校准、TruLens/DeepEval |
 | 生产 / 可观测 | 能上线吗？ | trace、cost、gate、FastAPI、限流、缓存、GPU 批处理 | trace/cost/regression/FastAPI、多源服务/ACL/缓存/限流（12） | P1：向量库运维、GPU 批处理、分布式 trace/多租户 |
@@ -161,7 +161,7 @@ flowchart TB
 ## Roadmap
 
 - **Course 03：RAG 演进史** —— 已完成 9 课 + 时间线：Advanced RAG、GraphRAG、Ontology、严格本体（domain/range + is_a 推理）、AutoRAG、Agentic RAG、LLM Wiki、SAG2-lite、HippoRAG-lite（PPR）与 LightRAG-lite（双级关键词）、演进时间线与选型决策表。
-- **Course 04：MCP 与多 Agent** —— 已完成：手写 MCP 子集（tools/resources/prompts）、planner-executor、supervisor-reviewer、成本笔记、工具检索（28 工具 BM25 hit@1 90%/hit@3 100%，prompt 875→134 字符）与并行 DAG 编排（1.27s→0.71s，1.78×）、官方 MCP SDK 2.3（MCPServer/Client，14/14 PASS：tools/resources/prompts/structured_content/ToolError）。
+- **Course 04：MCP 与多 Agent** —— 已完成：手写 MCP 子集（tools/resources/prompts）、planner-executor、supervisor-reviewer、成本笔记、工具检索（28 工具 BM25 hit@1 90%/hit@3 100%，prompt 875→134 字符）与并行 DAG 编排（1.27s→0.71s，1.78×）、官方 MCP SDK 2.3（MCPServer/Client，14/14 PASS）、streamable HTTP 传输（:8013，8/8 PASS，stdio 0.714ms vs HTTP 2.563ms）。
 - **Course 05：评测与对比** —— 已完成 11 个代码课 + 指南：检索指标、答案评测、评审可靠性、单/多 Agent 对比、BEIR 风格 qrels/run、RAGAS 风格 context P/R/faithfulness、在线 A/B、113 条合成评测与 bootstrap 显著性、LLM judge 人工校准（kappa/ECE）、MTEB-style 六任务 embedding 评测（含查询指令消融）、judge 位置/冗长偏差检测（位置一致 6/6、冗长被选 6/8）；结果见课程 README。
 - **Course 06：生产化与可观测性** —— 已完成：trace/span、成本延迟面板、回归门禁、故障注入、FastAPI 服务与生产检查清单。
 - **Course 07：增量索引与知识更新** —— 已完成：content_hash 变更检测、增量建索引、CRUD/回归测试、蓝绿切换与缓存失效、代码符号级更新。
