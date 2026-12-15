@@ -29,6 +29,7 @@ uv sync
 ```bash
 cd demos/framework-compare
 uv run python compare.py
+uv run python dspy_optimize.py
 ```
 
 ## 结果
@@ -65,6 +66,26 @@ uv run python compare.py
 DSPy 用 `DummyLM` 验证 `Retrieve -> Predict(RAGSignature) -> Prediction(answer)` 契约，
 不比较真实 LLM 生成延迟。
 
+## DSPy 真实优化器 demo（dspy_optimize.py）
+
+用本地 `qwen3:8b`（Ollama OpenAI 兼容接口）做 6 工具、可多选的路由任务：
+
+- Signature `RouteRequest(request, tools -> selected_tools)`；
+- 训练集 16 条 + 留出测试集 8 条（含大量“一次请求需要多个工具”的样本）；
+- metric：解析预测工具集合与 gold 集合完全一致；
+- 对比 `dspy.Predict` zero-shot 与 `BootstrapFewShot` 优化。
+
+结果：
+
+| 程序 | 测试准确率 | 说明 |
+| ---- | ---------- | ---- |
+| Zero-shot `dspy.Predict` | **100%** | qwen3 已能处理单/多工具请求 |
+| `BootstrapFewShot` | **100%** | 注入 4 个 labeled demos，无额外收益；teacher 未收集到 full traces（0 条） |
+
+结论：DSPy workflow（Signature/Module/metric/optimizer）跑通，但本任务太简单，
+zero-shot 已到天花板；要看到优化收益需要更难任务、更弱/更小模型、
+更少工具描述或更严格输出契约。GEPA/MIPROv2 等更强优化器通常需要更多调用预算。
+
 ## 怎么解读
 
 - **质量完全一致**：框架没有换检索算法，BM25 还是 BM25。
@@ -73,7 +94,8 @@ DSPy 用 `DummyLM` 验证 `Retrieve -> Predict(RAGSignature) -> Prediction(answe
 - **依赖成本很高**：98 个包 vs 自写最小依赖；升级、审计、镜像体积都会变重。
 - **延迟有开销**：LangChain 约 +21%，LlamaIndex 约 +2×（本机小数据）。
 - **DSPy 的抽象层不同**：Signature/Module 面向 LM 程序与优化器，检索只是
-  `RetrieverModel` 返回带 `long_text` 的 passage；本次只用 DummyLM 验证契约。
+  `RetrieverModel` 返回带 `long_text` 的 passage；`compare.py` 用 DummyLM 验证契约，
+  `dspy_optimize.py` 用本地 qwen3 实跑 BootstrapFewShot（本任务 zero-shot 100%，优化无增益）。
 - **框架的价值在生态**：多模型、多向量库、文档加载器、trace、Agent、部署。
 - **小管道手写更可控**：契约简单时，自写更容易调试、审计和裁剪。
 - **不要只看 demo 行数**：要算依赖、升级、锁定、调试和团队熟悉度。
