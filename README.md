@@ -12,7 +12,7 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 | 02 | [courses/02-rag-from-scratch](courses/02-rag-from-scratch/) | 从零手写 RAG：BM25 → 向量检索 → 分块评测 → 混合重排 → Agentic RAG → 答案评测 | 6/6 demo 可运行 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 03 | [courses/03-rag-evolution](courses/03-rag-evolution/) | RAG 演进史：Naive → Advanced → GraphRAG → 本体/AutoRAG/Agentic → LLM Wiki → SAG2-lite → HippoRAG/LightRAG-lite | 9/9 课可运行 + 时间线 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 04 | [courses/04-mcp-multi-agent](courses/04-mcp-multi-agent/) | MCP 与多 Agent：手写 MCP 子集 → tools/resources/prompts → 规划者-执行者 → 主管-评审 → 工具检索与并行 DAG → 官方 MCP SDK 2.x | 6/6 课可运行 | 复用 qwen3:8b + mcp 2.3.0 |
-| 05 | [courses/05-evaluation](courses/05-evaluation/) | 评测与对比：检索指标 → 答案评测 → 评审可靠性 → 多 Agent 对比 → BEIR/RAGAS → 在线 A/B → 合成大规模评测 → judge 人工校准 → MTEB-style 多任务 embedding 评测 | 10/10 课可运行 + 指南 | 复用 qwen3:8b + qwen3-embedding:0.6b |
+| 05 | [courses/05-evaluation](courses/05-evaluation/) | 评测与对比：检索指标 → 答案评测 → 评审可靠性 → 多 Agent 对比 → BEIR/RAGAS → 在线 A/B → 合成大规模评测 → judge 人工校准 → MTEB-style 多任务 embedding 评测 → judge 偏差检测 | 11/11 课可运行 + 指南 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 06 | [courses/06-production](courses/06-production/) | 生产化与可观测性：追踪 → 成本/延迟 → 回归门禁 → 故障注入 → HTTP 服务 | 5/5 课可运行 | 复用 qwen3:8b + FastAPI |
 | 07 | [courses/07-incremental-rag](courses/07-incremental-rag/) | 增量索引与知识更新：变更检测 → 增量构建 → CRUD 测试 → 蓝绿切换 → 代码符号 | 5/5 课可运行 | 复用 qwen3-embedding:0.6b |
 | 08 | [courses/08-self-evolving-agents](courses/08-self-evolving-agents/) | 自进化 Agent 与 RSI：版本化产物 → harness 变异 → 本体演化 → LLM 提案变异 → 评测门禁与回滚 | 5/5 课可运行 + 守则 | 复用 qwen3-embedding:0.6b / qwen3:8b |
@@ -117,7 +117,7 @@ flowchart TB
 | 图 / 本体 / 层级 | 关系型知识 | GraphRAG、LightRAG、HippoRAG、RAPTOR、Ontology、Neo4j | GraphRAG mini、Ontology/严格本体、RAPTOR（09）、HippoRAG-lite（PPR）/LightRAG-lite（双级关键词）（03） | P1：Neo4j/图数据库、增量图、真实实体消歧 |
 | Agentic / 工具 | 自主检索与工具 | ReAct、Agentic RAG、Self-RAG、CRAG、FLARE、IRCoT、MCP | Agent loop、Agentic RAG、手写 MCP、官方 MCP SDK 2.3（14/14 PASS）、planner/supervisor、Self-RAG/CRAG/Adaptive-RAG/IRCoT/FLARE-lite（10）、BM25 工具检索与并行 DAG（04，顺序 1.27s → 并行 0.71s） | P1：SSE/streamable HTTP 传输、跨进程 MCP 并行客户端、工具审批流 |
 | 记忆 / 长上下文 | 记住还是放下？ | MemGPT/Letta、Mem0/Zep、LLMLingua、长上下文、context engineering | 截断/摘要、LLM Wiki、对话记忆/抽取压缩/长期记忆/长上下文对比、MemGPT-lite core+archival+事实更新（10） | P1：Letta/Mem0/Zep 真实框架、LLMLingua |
-| 评测 | 好不好？ | hit@k/MRR/nDCG、BEIR/MTEB/KILT、RAGAS/TruLens/DeepEval、CRUD-RAG/FRAMES/MultiHop-RAG | 自建检索/答案/judge/回归、BEIR 风格、RAGAS 风格、在线 A/B、113 条合成评测 + bootstrap、judge 人工校准/kappa/ECE、MTEB-style 六任务 embedding 评测（05）、真实 BEIR SciFact BM25/Dense/Hybrid 0.6602/0.7062/0.7200、BM25F+RM3 0.6728、Learned rerank 0.7315、LambdaMART 0.7485 / depth-100 0.7566 / +MiniLM depth-20 0.7528、depth-100 0.7562、Neural CE BGE 0.7212 / MiniLM 0.7047、LLM rerank 无增益（demo） | P0：官方 MTEB 任务实测；P1：更大规模人工校准、TruLens/DeepEval |
+| 评测 | 好不好？ | hit@k/MRR/nDCG、BEIR/MTEB/KILT、RAGAS/TruLens/DeepEval、CRUD-RAG/FRAMES/MultiHop-RAG | 自建检索/答案/judge/回归、BEIR 风格、RAGAS 风格、在线 A/B、113 条合成评测 + bootstrap、judge 人工校准/kappa/ECE、judge 位置/冗长偏差检测（05，位置一致 6/6，冗长被选 6/8）、MTEB-style 六任务 embedding 评测、真实 BEIR SciFact BM25/Dense/Hybrid 0.6602/0.7062/0.7200、BM25F+RM3 0.6728、Learned rerank 0.7315、LambdaMART 0.7485 / depth-100 0.7566 / +MiniLM depth-20 0.7528、depth-100 0.7562、Neural CE BGE 0.7212 / MiniLM 0.7047、LLM rerank 无增益（demo） | P0：官方 MTEB 任务实测；P1：更大规模人工校准、TruLens/DeepEval |
 | 生产 / 可观测 | 能上线吗？ | trace、cost、gate、FastAPI、限流、缓存、GPU 批处理 | trace/cost/regression/FastAPI、多源服务/ACL/缓存/限流（12） | P1：向量库运维、GPU 批处理、分布式 trace/多租户 |
 | 更新 / 版本化 | 数据变了怎么办？ | incremental indexing、upsert/delete、blue-green、CRUD tests、lineage | Course 07 全部 | P1：图/本体增量、权限与删除合规 |
 | 自进化 / RSI | 系统能改自己吗？ | RSI-Env、Self-Evolving Harness、MetaRSI、CoRSI | 版本化产物、harness 变异、本体演化、RSI loop、LLM 自动提案 + 评测门禁（08） | P2：自动改 harness/代码、评测器演化 |
@@ -135,7 +135,7 @@ flowchart TB
 | P0 | 查询分解、Adaptive-RAG 路由 | 多跳与混合难度查询的基础 | 🟡 路由/分解/Adaptive-RAG 简化版/step-back/RAG-Fusion/训练型 softmax 分类器（10，合成数据 80% vs 规则 100%）；真实标注训练待补 |
 | P0 | Self-RAG、CRAG、Adaptive-RAG | 让检索知进退，减少无效检索 | 🟡 Self-RAG/CRAG/Adaptive-RAG 简化版 + 训练型分类器完成（10）；完整版待补 |
 | P0 | RAG 安全：间接注入、投毒、ACL | 上线前必须处理 | 🟡 注入/ACL/投毒/PII/删除/Token/HS256 JWT/scope/审计哈希链/删除/OIDC RS256+JWKS/整合加固服务（19/19）完成（10/12）；真实 OIDC IdP/KMS/吊销刷新/持久化合规待补 |
-| P0 | 标准评测：BEIR/MTEB/RAGAS + 在线 A/B | 从“自建指标”走向可横向比较 | 🟡 05 + demo 完成 BEIR SciFact/RAGAS/A-B/合成/judge 人工校准/MTEB-style 六任务（检索 0.810、STS 0.792、句对 AP 0.947、分类 37.5%、聚类 ARI 0.255）；官方 MTEB 任务与更大规模人工校准待补 |
+| P0 | 标准评测：BEIR/MTEB/RAGAS + 在线 A/B | 从“自建指标”走向可横向比较 | 🟡 05 + demo 完成 BEIR SciFact/RAGAS/A-B/合成/judge 人工校准/judge 位置与冗长偏差/MTEB-style 六任务（检索 0.810、STS 0.792、句对 AP 0.947、分类 37.5%、聚类 ARI 0.255）；官方 MTEB 任务与更大规模人工校准待补 |
 | P1 | SPLADE、ColBERT、ColPali | 检索模型与多模态检索的进阶路线 | 🟡 SPLADE-lite/句级 MaxSim/ColPali 笔记；真模型待补 |
 | P1 | 记忆、上下文压缩、长上下文 | 多轮与长文档场景的核心 | 🟡 对话记忆/抽取压缩/长期记忆/长上下文对比/MemGPT-lite core+archival+冲突更新（10，5 题正确率 100% vs 全历史 80%，上下文 137 vs 218 字符）；Letta/Mem0/Zep、LLMLingua 待补 |
 | P1 | 向量库、索引算法、GPU 服务 | 从本地 demo 走向生产 | 🟡 IVF/PQ/HNSW/FAISS 完成（09）；GPU 服务/向量库运维待补 |
@@ -162,7 +162,7 @@ flowchart TB
 
 - **Course 03：RAG 演进史** —— 已完成 9 课 + 时间线：Advanced RAG、GraphRAG、Ontology、严格本体（domain/range + is_a 推理）、AutoRAG、Agentic RAG、LLM Wiki、SAG2-lite、HippoRAG-lite（PPR）与 LightRAG-lite（双级关键词）、演进时间线与选型决策表。
 - **Course 04：MCP 与多 Agent** —— 已完成：手写 MCP 子集（tools/resources/prompts）、planner-executor、supervisor-reviewer、成本笔记、工具检索（28 工具 BM25 hit@1 90%/hit@3 100%，prompt 875→134 字符）与并行 DAG 编排（1.27s→0.71s，1.78×）、官方 MCP SDK 2.3（MCPServer/Client，14/14 PASS：tools/resources/prompts/structured_content/ToolError）。
-- **Course 05：评测与对比** —— 已完成 10 个代码课 + 指南：检索指标、答案评测、评审可靠性、单/多 Agent 对比、BEIR 风格 qrels/run、RAGAS 风格 context P/R/faithfulness、在线 A/B、113 条合成评测与 bootstrap 显著性、LLM judge 人工校准（kappa/ECE）、MTEB-style 六任务 embedding 评测（检索/重排/STS/分类/聚类/句对，含查询指令消融）；结果见课程 README。
+- **Course 05：评测与对比** —— 已完成 11 个代码课 + 指南：检索指标、答案评测、评审可靠性、单/多 Agent 对比、BEIR 风格 qrels/run、RAGAS 风格 context P/R/faithfulness、在线 A/B、113 条合成评测与 bootstrap 显著性、LLM judge 人工校准（kappa/ECE）、MTEB-style 六任务 embedding 评测（含查询指令消融）、judge 位置/冗长偏差检测（位置一致 6/6、冗长被选 6/8）；结果见课程 README。
 - **Course 06：生产化与可观测性** —— 已完成：trace/span、成本延迟面板、回归门禁、故障注入、FastAPI 服务与生产检查清单。
 - **Course 07：增量索引与知识更新** —— 已完成：content_hash 变更检测、增量建索引、CRUD/回归测试、蓝绿切换与缓存失效、代码符号级更新。
 - **Course 08：自进化 Agent 与 RSI** —— 已完成：版本化产物、harness 变异与评测门禁、本体演化与迁移、policy 隔离与回滚、LLM 自动提出 harness 变异（qwen3 提案，4 个候选中 dense top_k=6 以 MRR 0.773 胜出并被接受）；结果见课程 README。

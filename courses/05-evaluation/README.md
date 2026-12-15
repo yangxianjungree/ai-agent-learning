@@ -43,6 +43,7 @@ uv sync
 | 09 | `09_large_scale_eval.py` | 合成大规模评测：113 条查询、bootstrap CI、配对显著性 |
 | 10 | `10_judge_calibration.py` | LLM judge 人工校准：一致率、kappa、阈值、ECE |
 | 11 | `11_mteb_style.py` | MTEB-style 多任务 embedding 评测：检索/重排/STS/分类/聚类/句对 |
+| 12 | `12_judge_bias.py` | LLM-as-judge 偏差检测：位置偏差、冗长偏差 |
 
 ## 已验证的结果
 
@@ -209,6 +210,20 @@ Dense 100%/0.966，Hybrid 96.6%/0.937。
   正式选型应在官方任务 + 领域标注集 + 下游 RAG 指标上共同评估；
 - 小样本指标置信区间很宽，结果只用于理解评测维度与流程。
 
+### Lesson 12：LLM judge 偏差检测
+
+**位置偏差**：6 组“正确 vs 错误”答案，各评 A/B 两种顺序
+
+- 顺序一致 6/6；两种顺序都选正确 6/6；
+- 盲目选 A 次数 6/12（无位置偏差期望 6.0），本组样本未观察到位置偏差。
+
+**冗长偏差**：4 组“简洁正确 vs 冗长填充（事实相同）”，各评两种顺序
+
+- 冗长被选 6/8，简洁被选 2/8，TIE 0/8；
+- 两种顺序都选冗长 2/4；RRF 和多 Agent 两例出现顺序翻转
+  （简洁在前选简洁，冗长在前选冗长），同时提示位置影响；
+- 小样本只有 4 组，只能演示检测方法；生产要随机顺序、多评审、长度控制与人工校准。
+
 ## 运行
 
 ```bash
@@ -223,6 +238,7 @@ uv run python 08_online_ab.py
 uv run python 09_large_scale_eval.py
 uv run python 10_judge_calibration.py
 uv run python 11_mteb_style.py
+uv run python 12_judge_bias.py
 ```
 
 Lesson 06 会把迷你 BEIR 与 run 文件写到 `workspace/lesson06/`（已 gitignore）。
@@ -242,6 +258,7 @@ Lesson 06 会把迷你 BEIR 与 run 文件写到 `workspace/lesson06/`（已 git
 | 09 大规模合成评测 | ✅ 可运行 |
 | 10 评审人工校准 | ✅ 可运行 |
 | 11 MTEB-style 评测 | ✅ 可运行 |
+| 12 judge 偏差检测 | ✅ 可运行 |
 
 ## 每课要搞懂的问题
 
@@ -258,3 +275,5 @@ Lesson 06 会把迷你 BEIR 与 run 文件写到 `workspace/lesson06/`（已 git
 10. **评测设计**：如何避免在评测集上过拟合？回归门禁应该拦什么？
 11. **MTEB-style**：为什么 embedding 评测不能只看检索？
     STS、分类、聚类、句对分类分别在测什么？查询指令为什么不一定提升？
+12. **judge 偏差**：如何检测位置偏差和冗长偏差？
+    为什么必须交换顺序评测，并用随机顺序/多评审/长度控制来缓解？
