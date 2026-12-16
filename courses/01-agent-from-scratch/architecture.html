@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course 01 教学图解：从零手写 Agent</title>
+<style>
+  :root {
+    --ink: #263238;
+    --blue: #1565c0;  --blue-bg: #e3f2fd;
+    --green: #2e7d32; --green-bg: #e8f5e9;
+    --orange: #e65100;--orange-bg:#fff3e0;
+    --purple: #6a1b9a;--purple-bg:#f3e5f5;
+    --red: #c62828;   --red-bg: #ffebee;
+    --gray: #455a64;  --gray-bg: #eceff1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #f4f6f9; color: var(--ink);
+    font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.6;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: #0d2438; color: #fff;
+    padding: 10px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  header .title { font-weight: 700; font-size: 16px; }
+  header .sub { font-size: 12px; opacity: .75; }
+  nav { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  nav button {
+    border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff;
+    border-radius: 999px; padding: 5px 14px; cursor: pointer; font-size: 13px;
+  }
+  nav button:hover { background: rgba(255,255,255,.12); }
+  nav button.active { background: #fff; color: #0d2438; font-weight: 700; }
+  main { max-width: 1060px; margin: 22px auto 60px; padding: 0 16px; }
+  section.lesson { display: none; }
+  section.lesson.active { display: block; }
+  .card {
+    background: #fff; border-radius: 12px; padding: 20px 24px; margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(13,36,56,.08);
+  }
+  .card h3 { margin: 0 0 12px; font-size: 17px; }
+  .lesson-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+  .num {
+    width: 46px; height: 46px; border-radius: 12px; color: #fff; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; font-size: 20px; flex: none;
+  }
+  .goal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .goal { padding: 10px 14px; border-radius: 8px; font-size: 13.5px; border-left: 4px solid var(--blue); background: var(--blue-bg); }
+  .goal.g2 { border-color: var(--green); background: var(--green-bg); }
+  .goal.g3 { border-color: var(--orange); background: var(--orange-bg); }
+  .goal.g4 { border-color: var(--purple); background: var(--purple-bg); }
+  svg.diagram { width: 100%; height: auto; display: block; background: #fff; border: 1px solid #e3e8ee; border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { border: 1px solid #cfd8dc; padding: 7px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--gray-bg); }
+  td code, li code { background: #f1f3f5; padding: 1px 6px; border-radius: 4px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; }
+  .qa { border-left: 4px solid var(--purple); background: var(--purple-bg); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; font-size: 14px; }
+  .qa .q { font-weight: 700; color: var(--purple); }
+  .qa .a { margin-top: 4px; }
+  .pitfall { border-left: 4px solid var(--red); background: var(--red-bg); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; font-size: 14px; }
+  .pitfall .p { font-weight: 700; color: var(--red); }
+  .keypoint { border-left: 4px solid var(--green); background: var(--green-bg); border-radius: 8px; padding: 10px 14px; font-size: 14px; margin-bottom: 10px; }
+  .run {
+    background: #0d2438; color: #c8e6c9; border-radius: 10px; padding: 12px 16px;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 13px; overflow-x: auto;
+  }
+  .footer-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
+  .footer-nav button {
+    border: 1px solid #b0bec5; background: #fff; color: var(--ink); border-radius: 10px;
+    padding: 9px 18px; cursor: pointer; font-size: 14px;
+  }
+  .footer-nav button:hover { background: var(--blue-bg); }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; color: #fff; margin-right: 6px; }
+  footer { text-align: center; color: #78909c; font-size: 12.5px; padding: 18px; }
+  .tagline { color: #607d8b; font-size: 14.5px; margin: 6px 0 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="title">Course 01 · 从零手写 Agent — 教学图解</div>
+    <div class="sub">本地 qwen3:8b（Ollama OpenAI 兼容接口）· 每节课 = 目标 → 流程图 → 架构图 → 代码地图 → 课堂提问</div>
+  </div>
+  <nav id="nav">
+    <button data-target="overview" class="active">总览</button>
+    <button data-target="l1">01 最简调用</button>
+    <button data-target="l2">02 工具往返</button>
+    <button data-target="l3">03 Agent Loop</button>
+    <button data-target="l4">04 上下文记忆</button>
+    <button data-target="l5">05 迷你 Agent</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ================= 总览 ================= -->
+<section id="overview" class="lesson active">
+  <div class="card">
+    <h3>课程地图：五节课如何拼成一个 Agent</h3>
+    <p class="tagline">每一课只在前一课的基础上增加「一个能力」，最后一课就是完整可用的迷你 Agent。</p>
+    <svg class="diagram" viewBox="0 0 1000 300" role="img" aria-label="课程地图">
+      <defs>
+        <marker id="m0" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <path d="M0,0 L9,3 L0,6 z" fill="#607d8b"/>
+        </marker>
+      </defs>
+      <!-- boxes -->
+      <g font-size="15" text-anchor="middle">
+        <rect x="20"  y="70" width="160" height="92" rx="12" fill="#e3f2fd" stroke="#1565c0" stroke-width="2"/>
+        <text x="100" y="102" font-weight="700" fill="#1565c0">01 最简调用</text>
+        <text x="100" y="128" font-size="12.5" fill="#455a64">system/user 消息</text>
+        <text x="100" y="146" font-size="12.5" fill="#455a64">流式 vs 非流式</text>
+
+        <rect x="216" y="70" width="160" height="92" rx="12" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+        <text x="296" y="102" font-weight="700" fill="#2e7d32">02 工具往返</text>
+        <text x="296" y="128" font-size="12.5" fill="#455a64">tool_use ↔ tool_result</text>
+        <text x="296" y="146" font-size="12.5" fill="#455a64">模型只“要求”不执行</text>
+
+        <rect x="412" y="70" width="160" height="92" rx="12" fill="#fff3e0" stroke="#e65100" stroke-width="2"/>
+        <text x="492" y="102" font-weight="700" fill="#e65100">03 Agent Loop</text>
+        <text x="492" y="128" font-size="12.5" fill="#455a64">循环 + 多工具选择</text>
+        <text x="492" y="146" font-size="12.5" fill="#455a64">最大轮数兜底</text>
+
+        <rect x="608" y="70" width="160" height="92" rx="12" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/>
+        <text x="688" y="102" font-weight="700" fill="#6a1b9a">04 上下文记忆</text>
+        <text x="688" y="128" font-size="12.5" fill="#455a64">截断 vs 摘要</text>
+        <text x="688" y="146" font-size="12.5" fill="#455a64">token 成本对比</text>
+
+        <rect x="804" y="70" width="176" height="92" rx="12" fill="#ffebee" stroke="#c62828" stroke-width="2"/>
+        <text x="892" y="102" font-weight="700" fill="#c62828">05 迷你 Agent</text>
+        <text x="892" y="128" font-size="12.5" fill="#455a64">文件工具 + 安全边界</text>
+        <text x="892" y="146" font-size="12.5" fill="#455a64">沙箱/审批/最小权限</text>
+
+        <!-- arrows -->
+        <line x1="180" y1="116" x2="208" y2="116" stroke="#607d8b" stroke-width="2" marker-end="url(#m0)"/>
+        <text x="194" y="100" font-size="12" fill="#607d8b">+工具</text>
+        <line x1="376" y1="116" x2="404" y2="116" stroke="#607d8b" stroke-width="2" marker-end="url(#m0)"/>
+        <text x="390" y="100" font-size="12" fill="#607d8b">+循环</text>
+        <line x1="572" y1="116" x2="600" y2="116" stroke="#607d8b" stroke-width="2" marker-end="url(#m0)"/>
+        <text x="586" y="100" font-size="12" fill="#607d8b">+记忆</text>
+        <line x1="768" y1="116" x2="796" y2="116" stroke="#607d8b" stroke-width="2" marker-end="url(#m0)"/>
+        <text x="782" y="100" font-size="12" fill="#607d8b">+安全</text>
+      </g>
+      <rect x="160" y="210" width="680" height="52" rx="10" fill="#eceff1" stroke="#b0bec5"/>
+      <text x="500" y="232" font-size="14" text-anchor="middle" fill="#37474f">同一个 Agent 骨架逐课生长：<tspan font-weight="700">调用 → 工具 → 循环 → 记忆 → 安全</tspan></text>
+      <text x="500" y="251" font-size="12.5" text-anchor="middle" fill="#607d8b">完整代码在 01_hello_llm.py ~ 05_mini_agent.py，图解中标注的函数名可直接在代码里定位</text>
+    </svg>
+  </div>
+  <div class="card">
+    <h3>全课程共用的骨架</h3>
+    <table>
+      <tr><th>概念</th><th>在本课程中的位置</th><th>一句话解释</th></tr>
+      <tr><td><code>client = OpenAI(base_url=…)</code></td><td>每节课开头</td><td>OpenAI SDK 直连本地 Ollama，换云端只改 <code>.env</code> 三个变量</td></tr>
+      <tr><td><code>messages</code> 列表</td><td>所有课</td><td>角色序列：<code>system</code> 定行为、<code>user</code> 提问、<code>assistant</code> 回答、<code>tool</code> 工具结果</td></tr>
+      <tr><td><code>TOOLS</code> JSON Schema</td><td>02–05</td><td>用“名称+用途+参数”向模型描述工具，描述越清楚模型用得越准</td></tr>
+      <tr><td><code>TOOL_IMPLEMENTATIONS</code></td><td>02–05</td><td>工具名 → 本地函数的映射表，真正执行代码的地方</td></tr>
+      <tr><td><code>execute_tool</code></td><td>02–05</td><td>解析参数 JSON、兜底错误、调用本地函数</td></tr>
+      <tr><td>Agent Loop</td><td>03–05</td><td>请求 → 有工具调用就执行回传 → 再请求，直到模型不再调用</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ================= Lesson 01 ================= -->
+<section id="l1" class="lesson">
+  <div class="card">
+    <div class="lesson-head">
+      <div class="num" style="background:var(--blue)">01</div>
+      <div>
+        <h3 style="margin:0">最简 LLM 调用 + 流式输出</h3>
+        <div class="tagline">文件 <code>01_hello_llm.py</code> · 目标：看清一次请求的最小结构，理解 system 提示与流式输出</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>教学目标</h3>
+    <div class="goal-grid">
+      <div class="goal">看懂最小请求结构：<code>model + messages</code></div>
+      <div class="goal g2">观察 <code>system</code> 角色如何改变行为（海盗示例）</div>
+      <div class="goal g3">对比非流式（一次性）与流式（打字机）</div>
+      <div class="goal g4">读懂 <code>usage</code>：prompt / completion tokens</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>流程图</h3>
+    <svg class="diagram" viewBox="0 0 960 540" role="img" aria-label="Lesson 01 流程图">
+      <defs>
+        <marker id="m1" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <path d="M0,0 L9,3 L0,6 z" fill="#546e7a"/>
+        </marker>
+      </defs>
+      <g font-size="14" text-anchor="middle">
+        <rect x="60"  y="30" width="200" height="60" rx="10" fill="#eceff1" stroke="#78909c" stroke-width="1.5"/>
+        <text x="160" y="54" font-weight="700" fill="#37474f">配置 .env</text>
+        <text x="160" y="74" font-size="12" fill="#546e7a">LLM_BASE_URL / LLM_API_KEY / LLM_MODEL</text>
+
+        <rect x="430" y="30" width="280" height="60" rx="10" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5"/>
+        <text x="570" y="54" font-weight="700" fill="#1565c0">OpenAI client</text>
+        <text x="570" y="74" font-size="12" fill="#455a64">base_url=http://localhost:11434/v1</text>
+
+        <line x1="260" y1="60" x2="422" y2="60" stroke="#546e7a" stroke-width="2" marker-end="url(#m1)"/>
+
+        <rect x="430" y="140" width="280" height="64" rx="10" fill="#fff" stroke="#1565c0" stroke-width="1.5" stroke-dasharray="6 3"/>
+        <text x="570" y="164" font-weight="700" fill="#37474f">build_messages(question)</text>
+        <text x="570" y="186" font-size="12.5" fill="#546e7a">[system: 你是海盗…] + [user: 问题]</text>
+
+        <line x1="570" y1="90" x2="570" y2="132" stroke="#546e7a" stroke-width="2" marker-end="url(#m1)"/>
+
+        <rect x="430" y="270" width="280" height="60" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5"/>
+        <text x="570" y="294" font-weight="700" fill="#2e7d32">chat.completions.create()</text>
+        <text x="570" y="314" font-size="12" fill="#455a64">model + messages</text>
+
+        <line x1="570" y1="204" x2="570" y2="262" stroke="#546e7a" stroke-width="2" marker-end="url(#m1)"/>
+
+        <path d="M570,330 L570,370 L210,370 L210,410" fill="none" stroke="#546e7a" stroke-width="2" marker-end="url(#m1)"/>
+        <path d="M570,330 L570,370 L810,370 L810,410" fill="none" stroke="#546e7a" stroke-width="2" marker-end="url(#m1)"/>
+        <text x="360" y="362" font-size="12.5" fill="#546e7a">stream=False</text>
+        <text x="700" y="362" font-size="12.5" fill="#546e7a">stream=True</text>
+
+        <rect x="110" y="410" width="200" height="56" rx="10" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+        <text x="210" y="434" font-weight="700" fill="#e65100">非流式：完整回答</text>
+        <text x="210" y="452" font-size="12" fill="#6d4c41">message.content 一次性返回</text>
+
+        <rect x="710" y="410" width="200" height="56" rx="10" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+        <text x="810" y="434" font-weight="700" fill="#e65100">流式：逐块打印</text>
+        <text x="810" y="452" font-size="12" fill="#6d4c41">for chunk in stream: delta…</text>
+
+        <rect x="280" y="500" width="400" height="30" rx="8" fill="#eceff1"/>
+        <text x="480" y="520" font-size="12.5" fill="#455a64">usage：prompt_tokens（输入）+ completion_tokens（输出）</text>
+      </g>
+    </svg>
+  </div>
+  <div class="card">
+    <h3>代码地图</h3>
+    <table>
+      <tr><th>代码</th><th>作用</th></tr>
+      <tr><td><code>client = OpenAI(base_url=…, api_key=…)</code></td><td>直连本地 Ollama；<code>api_key</code> 本地不校验，但接口要求填</td></tr>
+      <tr><td><code>SYSTEM_PROMPT</code></td><td>角色设定。代码里给了「海盗口吻」示例，注释里是「简洁助手」——改一行，行为全变</td></tr>
+      <tr><td><code>build_messages(question)</code></td><td>把问题包装成 <code>system + user</code> 两条消息</td></tr>
+      <tr><td><code>call_once()</code></td><td>非流式调用 + 打印 <code>usage</code></td></tr>
+      <tr><td><code>call_stream()</code></td><td>流式调用，逐块累加并打印</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>课堂提问</h3>
+    <div class="qa"><span class="q">Q：messages 的结构是什么？</span>
+      <div class="a">A：一个角色消息列表。<code>system</code> 设定“这个人是谁、怎么说话”，<code>user</code> 是输入。<b>历史对话就是把往轮消息一直追加进这个列表。</b></div></div>
+    <div class="qa"><span class="q">Q：system 提示如何改变行为？</span>
+      <div class="a">A：同一个问题，system 换成海盗口吻，回答风格立刻变。system 是成本最低的“定制”手段——不改模型，只改开场白。</div></div>
+    <div class="qa"><span class="q">Q：流式和非流式差在哪？</span>
+      <div class="a">A：非流式等全部生成完一次返回；流式逐块返回，用户体验像打字机。后端上流式多一条分块循环，但首字可见时间（TTFT）大幅缩短。</div></div>
+  </div>
+  <div class="card">
+    <h3>运行</h3>
+    <div class="run">cd courses/01-agent-from-scratch &amp;&amp; uv run python 01_hello_llm.py</div>
+  </div>
+</section>
+
+<!-- ================= Lesson 02 ================= -->
+<section id="l2" class="lesson">
+  <div class="card">
+    <div class="lesson-head">
+      <div class="num" style="background:var(--green)">02</div>
+      <div>
+        <h3 style="margin:0">第一个工具调用：tool_use ↔ tool_result 完整往返</h3>
+        <div class="tagline">文件 <code>02_first_tool.py</code> · 目标：看懂模型如何“请求”调用工具，以及我们如何执行并回传</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>教学目标</h3>
+    <div class="goal-grid">
+      <div class="goal">用 JSON Schema 向模型描述一个工具</div>
+      <div class="goal g2">看懂模型返回的 <code>tool_calls</code>（工具名 + 参数）</div>
+      <div class="goal g3">本地执行工具，结果以 <code>role=tool</code> 发回</div>
+      <div class="goal g4">得到模型的最终回答（基于工具结果）</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>时序图（两个泳道：程序 vs 模型）</h3>
+    <svg class="diagram" viewBox="0 0 960 600" role="img" aria-label="Lesson 02 时序图">
+      <defs>
+        <marker id="m2a" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <path d="M0,0 L9,3 L0,6 z" fill="#1565c0"/>
+        </marker>
+        <marker id="m2b" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <path d="M0,0 L9,3 L0,6 z" fill="#2e7d32"/>
+        </marker>
+      </defs>
+      <g font-size="14" text-anchor="middle">
+        <rect x="60"  y="24" width="260" height="46" rx="10" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5"/>
+        <text x="190" y="52" font-weight="700" fill="#1565c0">我们的程序（宿主）</text>
+        <rect x="640" y="24" width="260" height="46" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5"/>
+        <text x="770" y="52" font-weight="700" fill="#2e7d32">模型 qwen3:8b</text>
+
+        <line x1="190" y1="90" x2="190" y2="530" stroke="#90a4ae" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <line x1="770" y1="90" x2="770" y2="530" stroke="#90a4ae" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+        <!-- 1 -->
+        <line x1="190" y1="120" x2="770" y2="120" stroke="#1565c0" stroke-width="2" marker-end="url(#m2a)"/>
+        <text x="480" y="110" font-size="13" fill="#1565c0">① 第一次请求：messages + tools（JSON Schema 工具声明）</text>
+        <!-- 2 -->
+        <line x1="770" y1="180" x2="190" y2="180" stroke="#2e7d32" stroke-width="2" marker-end="url(#m2b)"/>
+        <text x="480" y="170" font-size="13" fill="#2e7d32">② 模型返回 tool_calls：get_current_time { timezone }</text>
+        <!-- 3 internal -->
+        <rect x="80" y="240" width="230" height="72" rx="10" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+        <text x="195" y="266" font-weight="700" font-size="13" fill="#e65100">③ execute_tool 本地执行</text>
+        <text x="195" y="286" font-size="12" fill="#6d4c41">TOOL_IMPLEMENTATIONS 查函数</text>
+        <text x="195" y="302" font-size="12" fill="#6d4c41">datetime(ZoneInfo(timezone))</text>
+        <path d="M190,240 L190,228 A12,12 0 0 1 202,216 L190,216" fill="none" stroke="#e65100" stroke-width="1.5"/>
+        <!-- 4 -->
+        <line x1="190" y1="370" x2="770" y2="370" stroke="#1565c0" stroke-width="2" marker-end="url(#m2a)"/>
+        <text x="480" y="360" font-size="13" fill="#1565c0">④ 追加 role=tool 结果（带 tool_call_id），再次请求</text>
+        <!-- 5 -->
+        <line x1="770" y1="430" x2="190" y2="430" stroke="#2e7d32" stroke-width="2" marker-end="url(#m2b)"/>
+        <text x="480" y="420" font-size="13" fill="#2e7d32">⑤ 最终回答（基于工具结果）</text>
+      </g>
+      <rect x="150" y="505" width="660" height="52" rx="10" fill="#ffebee" stroke="#c62828" stroke-width="1"/>
+      <text x="480" y="528" font-size="13.5" text-anchor="middle" fill="#c62828" font-weight="700">关键认知：模型自己不会执行任何代码，它只“要求”我们执行</text>
+      <text x="480" y="547" font-size="12.5" text-anchor="middle" fill="#8e4a49">执行权在我们手里 —— 这是 Agent 与普通聊天机器人的根本区别</text>
+    </svg>
+  </div>
+  <div class="card">
+    <h3>模块架构图</h3>
+    <svg class="diagram" viewBox="0 0 960 300" role="img" aria-label="Lesson 02 模块架构">
+      <defs>
+        <marker id="m2c" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <path d="M0,0 L9,3 L0,6 z" fill="#607d8b"/>
+        </marker>
+      </defs>
+      <g font-size="14" text-anchor="middle">
+        <rect x="80" y="40" width="260" height="120" rx="12" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5"/>
+        <text x="210" y="68" font-weight="700" fill="#1565c0">TOOLS（工具声明）</text>
+        <text x="210" y="92" font-size="12.5" fill="#455a64">name: get_current_time</text>
+        <text x="210" y="110" font-size="12.5" fill="#455a64">description + parameters</text>
+        <text x="210" y="128" font-size="12.5" fill="#455a64">（JSON Schema，发给模型）</text>
+
+        <rect x="620" y="40" width="260" height="120" rx="12" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5"/>
+        <text x="750" y="68" font-weight="700" fill="#2e7d32">get_current_time（真正实现）</text>
+        <text x="750" y="92" font-size="12.5" fill="#455a64">datetime + ZoneInfo</text>
+        <text x="750" y="110" font-size="12.5" fill="#455a64">返回“日期 时间 星期几”</text>
+        <text x="750" y="128" font-size="12.5" fill="#455a64">（跑在我们自己的进程里）</text>
+
+        <rect x="350" y="200" width="260" height="72" rx="12" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+        <text x="480" y="226" font-weight="700" fill="#e65100">execute_tool（执行器/接线器）</text>
+        <text x="480" y="248" font-size="12" fill="#6d4c41">解析参数 JSON → 查映射表 → 调用函数</text>
+
+        <line x1="340" y1="100" x2="612" y2="100" stroke="#607d8b" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="476" y="90" font-size="12" fill="#607d8b">“描述”与“实现”是两份独立代码，靠名字对齐</text>
+        <line x1="420" y1="160" x2="420" y2="192" stroke="#607d8b" stroke-width="2" marker-end="url(#m2c)"/>
+        <line x1="540" y1="160" x2="540" y2="192" stroke="#607d8b" stroke-width="2" marker-end="url(#m2c)"/>
+      </g>
+    </svg>
+  </div>
+  <div class="card">
+    <h3>代码地图</h3>
+    <table>
+      <tr><th>代码</th><th>作用</th></tr>
+      <tr><td><code>TOOLS</code></td><td>工具声明：名字、用途、参数 Schema。描述写得好，模型才用得好</td></tr>
+      <tr><td><code>get_current_time(timezone)</code></td><td>工具的真正实现，纯本地 Python</td></tr>
+      <tr><td><code>TOOL_IMPLEMENTATIONS</code></td><td>工具名 → 函数的映射表</td></tr>
+      <tr><td><code>execute_tool(name, arguments_json)</code></td><td>三处兜底：未知工具 / 参数不是合法 JSON / 参数不匹配（TypeError）</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>课堂提问</h3>
+    <div class="qa"><span class="q">Q：模型是怎么“请求”调用工具的？</span>
+      <div class="a">A：模型不输出文字，而是输出结构化的 <code>tool_calls</code>（工具名 + 参数 JSON）。它“提议”，我们决定是否执行。</div></div>
+    <div class="qa"><span class="q">Q：我们要回传什么？</span>
+      <div class="a">A：把执行结果包成 <code>{"role":"tool","tool_call_id":…,"content":结果}</code> 追加进 messages。缺了 <code>tool_call_id</code>，模型不知道结果对应哪次调用。</div></div>
+    <div class="qa"><span class="q">Q：工具 Schema 怎么写模型才用得好？</span>
+      <div class="a">A：<code>description</code> 写清“什么时候必须用”（如“涉及时间必须调用，不要猜”），参数说明给出例子；<code>required</code> 明确必填项。</div></div>
+    <div class="pitfall"><span class="p">易错点：</span>执行器必须兜底——模型可能给坏 JSON、给未知参数、编造不存在的工具名。把错误文本作为工具结果回传，模型通常能自我纠正。</div>
+  </div>
+  <div class="card">
+    <h3>运行</h3>
+    <div class="run">cd courses/01-agent-from-scratch &amp;&amp; uv run python 02_first_tool.py</div>
+  </div>
+</section>
+
+<!-- ================= Lesson 03 ================= -->
+<section id="l3" class="lesson">
+  <div class="card">
+    <div class="lesson-head">
+      <div class="num" style="background:var(--orange)">03</div>
+      <div>
+        <h3 style="margin:0">完整的 Agent Loop：多工具、自主决策</h3>
+        <div class="tagline">文件 <code>03_agent_loop.py</code> · 目标：把“一次工具往返”放进 while 循环，让模型自主决定调用什么、调用几次、何时停止</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>教学目标</h3>
+    <div class="goal-grid">
+      <div class="goal">循环的停止条件：模型不再返回 <code>tool_calls</code></div>
+      <div class="goal g2">多工具时模型如何按 Schema 选择</div>
+      <div class="goal g3">错误如何以工具结果的形式告诉模型</div>
+      <div class="goal g4">为什么需要 <code>MAX_ITERATIONS</code> 兜底</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>核心流程图（循环 + 决策菱形）</h3>
+    <svg class="diagram" viewBox="0 0 960 600" role="img" aria-label="Lesson 03 Agent Loop">
+      <defs>
+        <marker id="m3" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <path d="M0,0 L9,3 L0,6 z" fill="#455a64"/>
+        </marker>
+      </defs>
+      <g font-size="14" text-anchor="middle">
+        <rect x="350" y="24" width="260" height="56" rx="12" fill="#eceff1" stroke="#78909c" stroke-width="1.5"/>
+        <text x="480" y="48" font-weight="700" fill="#37474f">开始：messages（system+user）</text>
+        <text x="480" y="66" font-size="12" fill="#546e7a">+ 2 个 TOOLS（时间 / 计算器）</text>
+
+        <rect x="350" y="120" width="260" height="56" rx="12" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5"/>
+        <text x="480" y="144" font-weight="700" fill="#1565c0">请求模型</text>
+        <text x="480" y="162" font-size="12" fill="#455a64">messages + tools</text>
+
+        <line x1="480" y1="80" x2="480" y2="112" stroke="#455a64" stroke-width="2" marker-end="url(#m3)"/>
+
+        <polygon points="480,205 595,280 480,355 365,280" fill="#fff8e1" stroke="#e65100" stroke-width="2"/>
+        <text x="480" y="276" font-weight="700" fill="#e65100">有</text>
+        <text x="480" y="295" font-weight="700" fill="#e65100">tool_calls?</text>
+
+        <line x1="480" y1="176" x2="480" y2="199" stroke="#455a64" stroke-width="2" marker-end="url(#m3)"/>
+
+        <rect x="620" y="250" width="250" height="60" rx="12" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5"/>
+        <text x="745" y="276" font-weight="700" fill="#2e7d32">最终回答（循环结束）</text>
+        <text x="745" y="296" font-size="12" fill="#455a64">msg.content 输出</text>
+        <line x1="595" y1="280" x2="612" y2="280" stroke="#2e7d32" stroke-width="2" marker-end="url(#m3)"/>
+        <text x="604" y="268" font-size="12" fill="#2e7d32">否</text>
+
+        <rect x="350" y="410" width="260" height="64" rx="12" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+        <text x="480" y="434" font-weight="700" fill="#e65100">逐个执行本轮工具调用</text>
+        <text x="480" y="454" font-size="12" fill="#6d4c41">结果以 role=tool 追加（可能并行多个）</text>
+
+        <line x1="480" y1="355" x2="480" y2="402" stroke="#e65100" stroke-width="2" marker-end="url(#m3)"/>
+        <text x="496" y="382" font-size="12" fill="#e65100">是</text>
+
+        <path d="M350,442 L240,442 L240,148 L342,148" fill="none" stroke="#6a1b9a" stroke-width="2" marker-end="url(#m3)"/>
+        <text x="228" y="300" font-size="12.5" fill="#6a1b9a" transform="rotate(-90 228 300)">下一轮（继续循环）</text>
+
+        <rect x="60" y="410" width="230" height="64" rx="12" fill="#ffebee" stroke="#c62828" stroke-width="1.5" stroke-dasharray="8 4"/>
+        <text x="175" y="434" font-weight="700" fill="#c62828">兜底：MAX_ITERATIONS=10</text>
+        <text x="175" y="456" font-size="12" fill="#8e4a49">达到上限强制停止（防死循环）</text>
+
+        <text x="480" y="520" font-size="12.5" fill="#546e7a">每轮打印 usage：prompt tokens 随轮次增长（历史不断追加）</text>
+        <text x="480" y="542" font-size="12.5" fill="#546e7a">calculate 用 AST 白名单实现，绝不用 eval()</text>
+      </g>
+    </svg>
+  </div>
+  <div class="card">
+    <h3>代码地图</h3>
+    <table>
+      <tr><th>代码</th><th>作用</th></tr>
+      <tr><td><code>MAX_ITERATIONS = 10</code></td><td>防死循环兜底；正常任务 2–3 轮内结束</td></tr>
+      <tr><td><code>TOOLS</code>（2 个）</td><td><code>get_current_time</code> + <code>calculate</code>，模型按描述自主选择</td></tr>
+      <tr><td><code>_eval_ast(node)</code></td><td>AST 白名单计算器：只允许数字 + 四则运算 + 幂/取模，<b>绝不用 eval()</b></td></tr>
+      <tr><td><code>run_agent(question)</code></td><td>核心 while 循环：请求 → 判断 tool_calls → 执行回传 → 再请求</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>课堂提问</h3>
+    <div class="qa"><span class="q">Q：循环什么时候继续、什么时候停？</span>
+      <div class="a">A：模型返回 <code>tool_calls</code> 就继续（执行后回传）；不返回就结束。<b>停止权在模型，兜底权在程序。</b></div></div>
+    <div class="qa"><span class="q">Q：多工具时模型如何选择？</span>
+      <div class="a">A：完全靠 Schema 的 description。比如“算术必须用 calculate，不要心算”，模型看到问题里的算式就会调用它。</div></div>
+    <div class="qa"><span class="q">Q：工具执行出错怎么办？</span>
+      <div class="a">A：把错误文本作为 <code>role=tool</code> 的结果回传。模型读到错误后通常会换参数或换工具再试一次——这就是最原始的“自我纠错”。</div></div>
+    <div class="pitfall"><span class="p">易错点：</span>忘记 <code>MAX_ITERATIONS</code> 或设置过大，模型陷入循环时成本失控；每次循环都重复发送全部历史，prompt tokens 逐轮增长（第 04 课解决）。</div>
+  </div>
+  <div class="card">
+    <h3>运行</h3>
+    <div class="run">cd courses/01-agent-from-scratch &amp;&amp; uv run python 03_agent_loop.py</div>
+  </div>
+</section>
+
+<!-- ================= Lesson 04 ================= -->
+<section id="l4" class="lesson">
+  <div class="card">
+    <div class="lesson-head">
+      <div class="num" style="background:var(--purple)">04</div>
+      <div>
+        <h3 style="margin:0">上下文管理：截断 vs 摘要</h3>
+        <div class="tagline">文件 <code>04_context_memory.py</code> · 目标：理解历史越长越贵，比较两种压缩策略各自牺牲了什么</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>教学目标</h3>
+    <div class="goal-grid">
+      <div class="goal">观察 prompt tokens 随轮次线性增长</div>
+      <div class="goal g2">策略 A：滑动窗口截断（便宜但忘事）</div>
+      <div class="goal g3">策略 B：摘要压缩（保事实但多一次调用）</div>
+      <div class="goal g4">真实实现：按 token 阈值触发，不是每轮都做</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>流程图（同一份历史 → 两种策略）</h3>
+    <svg class="diagram" viewBox="0 0 960 620" role="img" aria-label="Lesson 04 截断与摘要">
+      <defs>
+        <marker id="m4" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <path d="M0,0 L9,3 L0,6 z" fill="#455a64"/>
+        </marker>
+      </defs>
+      <g font-size="14" text-anchor="middle">
+        <rect x="230" y="30" width="500" height="72" rx="12" fill="#eceff1" stroke="#78909c" stroke-width="1.5"/>
+        <text x="480" y="56" font-weight="700" fill="#37474f">完整对话历史（早期事实埋在开头）</text>
+        <text x="480" y="80" font-size="12.5" fill="#546e7a">[system][u1: 我叫 Stephen][a1][u2: 学 Agent][a2][u3: 住杭州][a3]</text>
+
+        <path d="M480,102 L480,120 L190,120 L190,152" fill="none" stroke="#455a64" stroke-width="2" marker-end="url(#m4)"/>
+        <path d="M480,102 L480,120 L770,120 L770,152" fill="none" stroke="#455a64" stroke-width="2" marker-end="url(#m4)"/>
+
+        <rect x="60"  y="160" width="260" height="64" rx="12" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5"/>
+        <text x="190" y="186" font-weight="700" fill="#1565c0">策略 A：截断（滑动窗口）</text>
+        <text x="190" y="208" font-size="12" fill="#455a64">只保留 system + 最近 2 条</text>
+
+        <rect x="640" y="160" width="260" height="64" rx="12" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="1.5"/>
+        <text x="770" y="186" font-weight="700" fill="#6a1b9a">策略 B：摘要压缩</text>
+        <text x="770" y="208" font-size="12" fill="#455a64">旧消息 → LLM 总结成一段摘要</text>
+
+        <line x1="190" y1="224" x2="190" y2="262" stroke="#455a64" stroke-width="2" marker-end="url(#m4)"/>
+        <line x1="770" y1="224" x2="770" y2="262" stroke="#455a64" stroke-width="2" marker-end="url(#m4)"/>
+
+        <rect x="60"  y="270" width="260" height="56" rx="12" fill="#fff" stroke="#1565c0" stroke-width="1.5"/>
+        <text x="190" y="294" font-weight="700" fill="#37474f">追问：“我叫什么？什么颜色？”</text>
+        <text x="190" y="312" font-size="12" fill="#546e7a">（历史里已经没有早期事实）</text>
+
+        <rect x="640" y="270" width="260" height="72" rx="12" fill="#fff" stroke="#6a1b9a" stroke-width="1.5"/>
+        <text x="770" y="294" font-weight="700" fill="#37474f">摘要合并进 system 提示</text>
+        <text x="770" y="314" font-size="12" fill="#546e7a">+ 最近 2 条 → 再追问</text>
+
+        <line x1="190" y1="326" x2="190" y2="364" stroke="#455a64" stroke-width="2" marker-end="url(#m4)"/>
+        <line x1="770" y1="342" x2="770" y2="364" stroke="#455a64" stroke-width="2" marker-end="url(#m4)"/>
+
+        <rect x="60"  y="372" width="260" height="60" rx="12" fill="#ffebee" stroke="#c62828" stroke-width="1.5"/>
+        <text x="190" y="396" font-weight="700" fill="#c62828">结果：忘了 ✗</text>
+        <text x="190" y="416" font-size="12" fill="#8e4a49">token 省了，早期信息丢了</text>
+
+        <rect x="640" y="372" width="260" height="60" rx="12" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5"/>
+        <text x="770" y="396" font-weight="700" fill="#2e7d32">结果：记得 ✓</text>
+        <text x="770" y="416" font-size="12" fill="#455a64">名字 / 颜色 / 城市都保住了</text>
+
+        <rect x="150" y="480" width="660" height="76" rx="12" fill="#eceff1" stroke="#b0bec5"/>
+        <text x="480" y="506" font-size="13" text-anchor="middle" fill="#37474f" font-weight="700">成本对比：截断 = 0 次额外调用；摘要 = +1 次 LLM 调用（有损压缩）</text>
+        <text x="480" y="526" font-size="12.5" text-anchor="middle" fill="#546e7a">真实实现：按 token 阈值触发（如超过窗口 70%），不是每轮都摘要；</text>
+        <text x="480" y="544" font-size="12.5" text-anchor="middle" fill="#546e7a">Qwen3 默认开启 thinking，本课在 system 提示加 /no_think 提速</text>
+      </g>
+    </svg>
+  </div>
+  <div class="card">
+    <h3>代码地图</h3>
+    <table>
+      <tr><th>代码</th><th>作用</th></tr>
+      <tr><td><code>chat(messages, label)</code></td><td>发请求并返回回答 + <code>prompt_tokens</code>（观察增长）</td></tr>
+      <tr><td><code>truncate_history(messages, keep_last=2)</code></td><td>策略 A：<code>[messages[0]] + messages[-2:]</code></td></tr>
+      <tr><td><code>summarize_history(messages, keep_last=2)</code></td><td>策略 B：旧消息拼成 transcript → LLM 摘要 → 合并进 system</td></tr>
+      <tr><td><code>/no_think</code></td><td>Qwen3 开关：关闭思考过程输出，提速降 token</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>课堂提问</h3>
+    <div class="qa"><span class="q">Q：上下文变长会怎样？</span>
+      <div class="a">A：每一轮都要重发全部历史 → prompt tokens 线性增长 → 更贵、更慢，最终撞上下文窗口上限（然后只能截断）。</div></div>
+    <div class="qa"><span class="q">Q：截断和摘要各自牺牲了什么？</span>
+      <div class="a">A：截断牺牲“记忆”（早期事实直接消失，但零成本）；摘要牺牲“细节”（有损压缩，关键事实保住，语气/措辞会丢，且多一次 LLM 调用）。</div></div>
+    <div class="qa"><span class="q">Q：生产里怎么选？</span>
+      <div class="a">A：分层：短对话全保留；超阈值后先摘要、再截断；重要事实另存“长期记忆”（本仓库 Course 10 的 MemGPT 风格课有完整实现）。</div></div>
+  </div>
+  <div class="card">
+    <h3>运行</h3>
+    <div class="run">cd courses/01-agent-from-scratch &amp;&amp; uv run python 04_context_memory.py</div>
+  </div>
+</section>
+
+<!-- ================= Lesson 05 ================= -->
+<section id="l5" class="lesson">
+  <div class="card">
+    <div class="lesson-head">
+      <div class="num" style="background:var(--red)">05</div>
+      <div>
+        <h3 style="margin:0">迷你 Agent：文件工具 + 真实任务 + 安全边界</h3>
+        <div class="tagline">文件 <code>05_mini_agent.py</code> · 目标：把前四课合体，完成一个真实任务，并理解给模型文件能力后必须加的安全设计</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>教学目标</h3>
+    <div class="goal-grid">
+      <div class="goal">Agent Loop + 三个真实文件工具</div>
+      <div class="goal g2">沙箱：路径 resolve 后必须仍在 workspace 内</div>
+      <div class="goal g3">人类审批：写操作执行前要求确认</div>
+      <div class="goal g4">最小权限：只开放 list / read / write 三个工具</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>分层架构图（含安全边界）</h3>
+    <svg class="diagram" viewBox="0 0 960 660" role="img" aria-label="Lesson 05 迷你 Agent 架构">
+      <defs>
+        <marker id="m5" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <path d="M0,0 L9,3 L0,6 z" fill="#455a64"/>
+        </marker>
+      </defs>
+      <g font-size="14" text-anchor="middle">
+        <!-- loop -->
+        <rect x="250" y="24" width="460" height="56" rx="12" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5"/>
+        <text x="480" y="48" font-weight="700" fill="#1565c0">Agent Loop（MAX_ITERATIONS=15）</text>
+        <text x="480" y="66" font-size="12" fill="#455a64">请求 → 有工具调用? → 执行/回传 → 直到完成</text>
+
+        <!-- tools -->
+        <rect x="60"  y="130" width="240" height="64" rx="12" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5"/>
+        <text x="180" y="156" font-weight="700" fill="#2e7d32">list_files</text>
+        <text x="180" y="176" font-size="12" fill="#455a64">列出 workspace 内文件</text>
+
+        <rect x="360" y="130" width="240" height="64" rx="12" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5"/>
+        <text x="480" y="156" font-weight="700" fill="#2e7d32">read_file</text>
+        <text x="480" y="176" font-size="12" fill="#455a64">读取文本（≤50KB）</text>
+
+        <rect x="660" y="130" width="240" height="64" rx="12" fill="#fff8e1" stroke="#e65100" stroke-width="1.5"/>
+        <text x="780" y="156" font-weight="700" fill="#e65100">write_file</text>
+        <text x="780" y="176" font-size="12" fill="#6d4c41">写文件（必经审批）</text>
+
+        <line x1="380" y1="80" x2="200" y2="122" stroke="#455a64" stroke-width="2" marker-end="url(#m5)"/>
+        <line x1="480" y1="80" x2="480" y2="122" stroke="#455a64" stroke-width="2" marker-end="url(#m5)"/>
+        <line x1="580" y1="80" x2="760" y2="122" stroke="#455a64" stroke-width="2" marker-end="url(#m5)"/>
+
+        <!-- security layer -->
+        <rect x="60"  y="260" width="240" height="76" rx="12" fill="#ffebee" stroke="#c62828" stroke-width="1.5"/>
+        <text x="180" y="286" font-weight="700" fill="#c62828">沙箱 _resolve_in_workspace</text>
+        <text x="180" y="306" font-size="12" fill="#8e4a49">resolve 后必须仍在 workspace</text>
+        <text x="180" y="324" font-size="12" fill="#8e4a49">拦截 ../ 与绝对路径</text>
+
+        <rect x="360" y="260" width="240" height="76" rx="12" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+        <text x="480" y="286" font-weight="700" fill="#e65100">审批 _confirm_write</text>
+        <text x="480" y="306" font-size="12" fill="#6d4c41">y/N 交互确认</text>
+        <text x="480" y="324" font-size="12" fill="#6d4c41">MINI_AGENT_AUTO_APPROVE=1 可自动</text>
+
+        <rect x="660" y="260" width="240" height="76" rx="12" fill="#ffebee" stroke="#c62828" stroke-width="1.5"/>
+        <text x="780" y="286" font-weight="700" fill="#c62828">大小限制 MAX_READ_BYTES</text>
+        <text x="780" y="306" font-size="12" fill="#8e4a49">50,000 字节上限</text>
+        <text x="780" y="324" font-size="12" fill="#8e4a49">防读爆上下文</text>
+
+        <line x1="180" y1="194" x2="180" y2="252" stroke="#455a64" stroke-width="2" marker-end="url(#m5)"/>
+        <line x1="480" y1="194" x2="480" y2="252" stroke="#455a64" stroke-width="2" marker-end="url(#m5)"/>
+        <line x1="780" y1="194" x2="780" y2="252" stroke="#455a64" stroke-width="2" marker-end="url(#m5)"/>
+
+        <!-- workspace -->
+        <rect x="250" y="420" width="460" height="80" rx="12" fill="#eceff1" stroke="#78909c" stroke-width="1.5"/>
+        <text x="480" y="448" font-weight="700" fill="#37474f">workspace/（沙箱目录）</text>
+        <text x="480" y="470" font-size="13" fill="#546e7a">notes.md ──read──▶ 总结 3 条要点 ──write──▶ summary.md</text>
+        <text x="480" y="488" font-size="12" fill="#78909c">启动自检 _sandbox_self_test：../ 与 /etc/passwd 必须被拦截</text>
+
+        <line x1="180" y1="336" x2="400" y2="412" stroke="#455a64" stroke-width="2" marker-end="url(#m5)"/>
+        <line x1="480" y1="336" x2="480" y2="412" stroke="#455a64" stroke-width="2" marker-end="url(#m5)"/>
+        <line x1="780" y1="336" x2="560" y2="412" stroke="#455a64" stroke-width="2" marker-end="url(#m5)"/>
+
+        <!-- three principles -->
+        <rect x="80"  y="540" width="250" height="56" rx="10" fill="#e3f2fd" stroke="#1565c0" stroke-width="1"/>
+        <text x="205" y="564" font-weight="700" font-size="13" fill="#1565c0">① 最小权限：只开放 3 个工具</text>
+        <text x="205" y="582" font-size="12" fill="#455a64">没有 delete / 没有网络 / 没有 shell</text>
+
+        <rect x="355" y="540" width="250" height="56" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1"/>
+        <text x="480" y="564" font-weight="700" font-size="13" fill="#2e7d32">② 沙箱：所有路径先 resolve 再校验</text>
+        <text x="480" y="582" font-size="12" fill="#455a64">越界直接抛错，不执行</text>
+
+        <rect x="630" y="540" width="250" height="56" rx="10" fill="#fff3e0" stroke="#e65100" stroke-width="1"/>
+        <text x="755" y="564" font-weight="700" font-size="13" fill="#e65100">③ 人类审批：写操作先预览后确认</text>
+        <text x="755" y="582" font-size="12" fill="#6d4c41">拒绝则返回“用户拒绝”给模型</text>
+      </g>
+    </svg>
+  </div>
+  <div class="card">
+    <h3>代码地图</h3>
+    <table>
+      <tr><th>代码</th><th>作用</th></tr>
+      <tr><td><code>_resolve_in_workspace(raw)</code></td><td>沙箱核心：<code>(workspace / raw).resolve()</code> 后校验仍在 workspace 内</td></tr>
+      <tr><td><code>_sandbox_self_test()</code></td><td>启动自检：确认 <code>../</code> 与绝对路径被拦截（防御回归）</td></tr>
+      <tr><td><code>_confirm_write(path, content)</code></td><td>写前人类审批：预览内容 + <code>y/N</code>；<code>AUTO_APPROVE=1</code> 无人值守</td></tr>
+      <tr><td><code>MAX_READ_BYTES = 50_000</code></td><td>读文件大小上限，防把巨文件灌进上下文</td></tr>
+      <tr><td><code>run_agent(question)</code></td><td>复用第 03 课的 loop，接上三个文件工具</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>课堂提问</h3>
+    <div class="qa"><span class="q">Q：给模型文件读写能力后，它可能做错什么？</span>
+      <div class="a">A：读越界文件（<code>../.env</code>、<code>/etc/passwd</code>）、覆盖重要文件、把巨文件读进上下文、死循环读写。本课对应的防御：沙箱、审批、大小限制、最大轮数。</div></div>
+    <div class="qa"><span class="q">Q：确认机制和沙箱分别防什么？</span>
+      <div class="a">A：沙箱防“路径越界”（技术边界，程序强制）；审批防“误操作/恶意写入”（业务边界，人类把关）。两者互补，缺一不可。</div></div>
+    <div class="qa"><span class="q">Q：任务没完成会怎样？</span>
+      <div class="a">A：模型可能“假装写完”或说“已完成”但文件没写。验证要靠工具结果与后续检查（本课让模型报告 summary.md 路径，生产还要校验文件存在与内容）。</div></div>
+  </div>
+  <div class="card">
+    <h3>运行</h3>
+    <div class="run">cd courses/01-agent-from-scratch &amp;&amp; uv run python 05_mini_agent.py
+# 无人值守：MINI_AGENT_AUTO_APPROVE=1 uv run python 05_mini_agent.py</div>
+  </div>
+</section>
+
+<div class="footer-nav">
+  <button id="prevBtn">← 上一节</button>
+  <button id="nextBtn">下一节 →</button>
+</div>
+
+</main>
+
+<footer>Course 01 · 从零手写 Agent — 教学图解（纯 HTML/SVG，离线可用）· 配合代码：01_hello_llm.py ~ 05_mini_agent.py · 用 ←/→ 方向键翻页</footer>
+
+<script>
+  const sections = ['overview','l1','l2','l3','l4','l5'];
+  const titles  = ['总览','01 最简调用','02 工具往返','03 Agent Loop','04 上下文记忆','05 迷你 Agent'];
+  function show(id) {
+    sections.forEach(s => {
+      const el = document.getElementById(s);
+      el.classList.toggle('active', s === id);
+    });
+    document.querySelectorAll('#nav button').forEach(b => {
+      b.classList.toggle('active', b.dataset.target === id);
+    });
+    document.getElementById('prevBtn').disabled = sections.indexOf(id) === 0;
+    document.getElementById('nextBtn').disabled = sections.indexOf(id) === sections.length - 1;
+    window.scrollTo({top: 0});
+    if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+  }
+  document.querySelectorAll('#nav button').forEach(b =>
+    b.addEventListener('click', () => show(b.dataset.target)));
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    const i = sections.indexOf(document.querySelector('section.active').id);
+    if (i > 0) show(sections[i - 1]);
+  });
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    const i = sections.indexOf(document.querySelector('section.active').id);
+    if (i < sections.length - 1) show(sections[i + 1]);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'ArrowRight') document.getElementById('nextBtn').click();
+    if (e.key === 'ArrowLeft')  document.getElementById('prevBtn').click();
+  });
+  const initial = location.hash.slice(1);
+  show(sections.includes(initial) ? initial : 'overview');
+</script>
+</body>
+</html>

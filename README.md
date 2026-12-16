@@ -8,7 +8,7 @@ AI Agent 开发学习仓库。每个课程 / demo 位于独立子目录，互不
 
 | 编号 | 目录 | 主题 | 状态 | 备注 |
 | ---- | ---- | ---- | ---- | ---- |
-| 01 | [courses/01-agent-from-scratch](courses/01-agent-from-scratch/) | 从零手写 Agent：最简调用 → 工具调用 → agent loop → 记忆 → 迷你 agent | 5/5 demo 可运行 | 本地 Ollama qwen3:8b |
+| 01 | [courses/01-agent-from-scratch](courses/01-agent-from-scratch/) | 从零手写 Agent：最简调用 → 工具调用 → agent loop → 记忆 → 迷你 agent | 5/5 demo 可运行 | 本地 Ollama qwen3:8b；含 HTML 教学图解 `architecture.html` |
 | 02 | [courses/02-rag-from-scratch](courses/02-rag-from-scratch/) | 从零手写 RAG：BM25 → 向量检索 → 分块评测 → 混合重排 → Agentic RAG → 答案评测 | 6/6 demo 可运行 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 03 | [courses/03-rag-evolution](courses/03-rag-evolution/) | RAG 演进史：Naive → Advanced → GraphRAG → 本体/AutoRAG/Agentic → LLM Wiki → SAG2-lite → HippoRAG/LightRAG-lite | 9/9 课可运行 + 时间线 | 复用 qwen3:8b + qwen3-embedding:0.6b |
 | 04 | [courses/04-mcp-multi-agent](courses/04-mcp-multi-agent/) | MCP 与多 Agent：手写 MCP 子集 → tools/resources/prompts → 规划者-执行者 → 主管-评审 → 工具检索与并行 DAG → 官方 MCP SDK 2.x → streamable HTTP | 7/7 课可运行 | 复用 qwen3:8b + mcp 2.3.0；HTTP 本地端口 :8013 |
