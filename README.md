@@ -173,3 +173,16 @@ flowchart TB
 - **Demo：framework-compare** —— 已完成：同一 BM25 下自写契约 vs LangChain vs LlamaIndex vs Haystack vs DSPy 的依赖、延迟与代码量对比；DSPy 用 DummyLM 验证 Signature/Module/RetrieverModel 契约，并用本地 qwen3 实跑 BootstrapFewShot 优化（6 工具多选路由，zero-shot 100% vs optimized 100%，注入 4 demos 无额外收益）。
 - **Demo：beir-bm25** —— 已完成：BEIR SciFact 真实数据，5,183 docs / 300 test queries；BM25/Dense/Hybrid nDCG@10 0.6602 / 0.7062 / 0.7200，BM25F+RM3 0.6728，Learned rerank 0.7315，LambdaMART 0.7485 / 候选深度 100 时 0.7566 / +MiniLM depth-20 0.7528、depth-100 0.7562；Neural CE BGE 0.7212 / MiniLM 0.7047；qwen3 listwise rerank 未提升（40 条子集）。
 - **核心课程 01–12 已完成**。后续按 P1/P2 选做：官方 MTEB 任务、更大规模人类校准、更多框架（RAGFlow/Dify、DSPy 真实优化器）、分布式部署、长期记忆、真实视觉 RAG。
+
+## GitHub 推送说明（网络受限环境）
+
+- 不设置全局代理；推送时使用**一次性本地代理参数**（需本机代理软件监听 7890 端口）；
+- 推送前检查：`nc -z -w 2 127.0.0.1 7890`（代理未开启时直连大概率 `SSL connection timeout`）；
+- 推送命令（`-c` 只对这条命令生效，不改全局 git 配置）：
+
+```bash
+git -c http.proxy=http://127.0.0.1:7890 -c https.proxy=http://127.0.0.1:7890 push origin main
+```
+
+- 本地 `add / commit / status` 不需要代理；
+- 推送后用 `git status -sb` 确认本地与 `origin/main` 已同步（`git push | tail` 会掩盖失败退出码）。
