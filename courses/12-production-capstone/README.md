@@ -57,6 +57,7 @@ uv sync
 | 05 | `05_jwt_audit.py` | JWT（HS256/kid 轮换）、scope、审计哈希链、删除合规 |
 | 06 | `06_oidc_jwks.py` | OIDC 风格 RS256 + JWKS 公钥缓存、密钥轮换/吊销 |
 | 07 | `07_hardened_service.py` | 整合加固服务：OIDC + 审计 + PII 脱敏 + 删除合规 |
+| 08 | `08_load_testing_plan.md` | 压测与容量规划指南：SLO/流量模型/资源矩阵/指标体系/容量表 |
 
 核心逻辑在 `service_core.py`，HTTP 层只做参数校验和错误映射。
 
@@ -201,6 +202,7 @@ uv run python 02_regression_gate.py
 | 05 JWT 与审计 | ✅ 可运行 |
 | 06 OIDC RS256/JWKS | ✅ 可运行 |
 | 07 整合加固服务 | ✅ 可运行 |
+| 08 压测与容量规划 | ✅ 指南 |
 
 ## 每课要搞懂的问题
 
@@ -217,6 +219,8 @@ uv run python 02_regression_gate.py
    算法混淆（RS256 公钥当 HMAC 密钥）为什么危险？
 10. **加固整合**：为什么要进服务前脱敏一次、出答案前再脱敏一次？
     PII 进入缓存 key/trace/审计会带来什么风险？删除请求要覆盖哪些存储？
+11. **压测与容量**：为什么容量测试要看 SLO-goodput 而不是裸 QPS？
+    开放环和封闭环压测有什么区别？负载下的质量/安全指标为什么必须同步回归？
 
 ## 已知局限
 
